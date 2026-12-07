@@ -39,4 +39,4 @@ installation is required.
 - [Backend authentication](./authentication.md): register an embed and issue access tokens.
 - [SDK reference](./client-reference.md): edit configurations and save changes.
 - [Catalog mapping](./catalog.md): connect your products to BuildCores IDs.
-- [PC part compatibility](./compatibility.md) covers compatible part searches and whole-build checks (preview).
+- [PC part compatibility](./compatibility.md) covers compatible part searches and whole-build checks.

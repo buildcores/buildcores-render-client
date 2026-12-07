@@ -92,4 +92,4 @@ Use category names and arrays of public IDs. Individual part edits use the
 catalog `id` returned by `searchParts`; see
 [Use the right identifier](./client-reference.md#use-the-right-identifier).
 
-With those same public BuildCores IDs, your backend can [check a proposed build for conflicts](./compatibility.md#check-a-proposed-build) (preview).
+With those same public BuildCores IDs, your backend can [check a proposed build for conflicts](./compatibility.md#check-a-proposed-build).

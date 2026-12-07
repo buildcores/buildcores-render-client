@@ -7,10 +7,6 @@ description: Find parts that fit the active PC and explain conflicts in a propos
 
 Use the part browser when a shopper is choosing a component. Use a whole-build check when your backend already has a parts list and needs to explain a conflict.
 
-:::note Release preview
-These examples describe an upcoming SDK and Render API update. Use them once the updated SDK and API are deployed to your environment.
-:::
-
 ## Find parts for the active PC
 
 The built-in PC picker uses the current selection when listing candidates. If you build your own picker, call `editor.searchParts()` after the [editor is ready](./quickstart.md). The service filters candidates before returning a page. For example, a PC with an AM5 motherboard excludes CPUs known to require AM4.
