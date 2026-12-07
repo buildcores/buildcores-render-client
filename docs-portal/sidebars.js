@@ -15,7 +15,8 @@ const sidebars = {
         { type: "doc", id: "sdk/sample", label: "3D PC Builder Sample" },
         { type: "doc", id: "sdk/authentication", label: "Backend authentication" },
         { type: "doc", id: "sdk/client-reference", label: "SDK reference" },
-        { type: "doc", id: "sdk/catalog", label: "Catalog mapping" }
+        { type: "doc", id: "sdk/catalog", label: "Catalog mapping" },
+        { type: "doc", id: "sdk/compatibility", label: "PC part compatibility" }
       ]
     },
     {
