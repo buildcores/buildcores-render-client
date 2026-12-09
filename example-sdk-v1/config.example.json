@@ -9,15 +9,29 @@
   },
   "preset": {
     "parts": {
-      "PCCase": ["YOUR_CASE_BUILDCORES_ID"],
-      "GPU": ["YOUR_GPU_BUILDCORES_ID"]
+      "CPU": ["uu9k42l5w"],
+      "Motherboard": ["e2ypscb7u"],
+      "RAM": ["k1mtbae3c"],
+      "GPU": ["xblzjpu0t"],
+      "Storage": ["y2h3qus62"],
+      "PSU": ["6sky17yj1"],
+      "PCCase": ["7w986vx9n"],
+      "CPUCooler": ["91onxjb5t"]
     },
     "interactiveConfig": {
       "showSidePanel": false,
       "rgb": {
-        "color": "#22aaff",
-        "brightness": 65
+        "color": "#66afff",
+        "brightness": 60
+      },
+      "radiator": {
+        "slotId": "case:Top",
+        "partId": "91onxjb5t"
       }
     }
+  },
+  "catalogQueries": {
+    "GPU": "RTX 5070",
+    "CaseFan": "SL-Infinity"
   }
 }

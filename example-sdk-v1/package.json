@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check merchant.mjs && node --check public/storefront.mjs"
+    "check": "node --check server.mjs && node --check merchant.mjs && node --check public/storefront.mjs && node --check compatibility.mjs",
+    "test": "node --test compatibility.test.mjs"
   },
   "engines": {
     "node": ">=22"

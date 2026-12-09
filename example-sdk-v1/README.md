@@ -18,7 +18,7 @@ cd example-sdk-v1
 cp config.example.json config.json
 ```
 
-Replace the part placeholders in `config.json` with public BuildCores IDs.
+The sample opens with a configured PC. To change its parts, use public BuildCores IDs in `config.json`.
 Use [Catalog mapping](https://buildcores.github.io/buildcores-render-client/sdk/catalog/)
 to map your products. The API host is `https://www.renderapi.buildcores.com`.
 
@@ -49,7 +49,9 @@ Open **Parts**, **RGB lighting**, **Case fans**, or **Scene** to try each featur
 **Model options** discovers model-specific controls. Only one section opens at a
 time; **SDK activity** shows the commands sent to the viewer.
 
-**Run feature demo** changes the GPU, places and flips a fan, adjusts RGB and the scene,
+The default PC pairs a Ryzen 5 7600X, B650 motherboard, DDR5, RTX 5070 Founders Edition, 1000 W PSU and Samsung 990 Pro SSD. Its NZXT H9 Flow has a top-mounted Arctic Liquid Freezer III 360 and three factory-installed side fans. The CPU and SSD participate in compatibility checks and have no standalone meshes.
+
+**Run feature demo** checks enabled 3D model availability, changes the GPU, places and flips a fan, adjusts RGB and the scene,
 and resets the camera. It needs a case with authored fan slots, an available
 replacement GPU, and a compatible fan. Optional `catalogQueries` can set search
 defaults, such as `{ "GPU": "GeForce", "CaseFan": "120" }`.
@@ -103,3 +105,11 @@ Adapted from [BuildCoresBase PR #1961](https://github.com/buildcores/BuildCoresB
 The SDK controls and session flow come from that sample; the interface is simplified
 and uses light mode. The default config selects stateless PC mode, with a separate
 saved-PC/Setup example.
+
+## PC Compatibility Engine (Beta)
+
+The panel checks the selected PC when the viewer opens and after an add, replacement, or removal. It shows Compatible or Incompatible, with blocking reasons and per-product results under Compatibility Details. Changing lighting or camera settings leaves the current verdict in place.
+
+The storefront takes installed catalog IDs from the SDK’s editor state. The merchant server looks up those IDs through the public BuildCores catalog, converts rendered RAM sticks into purchased kits, and calls `POST /part-details/compatibility` with its server-side Render API key. For a local BuildCores API, set `catalogApiOrigin` in the server configuration. It defaults to `https://api.buildcores.com`.
+
+The Parts search uses the current PC. Select **Find replacements for this part** to exclude the selected installed instance when shopping for its replacement.

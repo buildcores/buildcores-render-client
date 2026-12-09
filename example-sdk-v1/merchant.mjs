@@ -2,6 +2,8 @@ import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 
+import { checkInstalledParts } from "./compatibility.mjs";
+
 const PUBLIC = new URL("./public/", import.meta.url);
 const VISITOR_COOKIE = "nova_demo_visitor";
 const DAY = 24 * 60 * 60 * 1000;
@@ -72,11 +74,11 @@ function signGrant({ embed, apiKey, keyId, admission, renewal }) {
   return `${unsigned}.${createHmac("sha256", apiKey).update(unsigned).digest("base64url")}`;
 }
 
-async function readJson(request) {
+async function readJson(request, maxBytes = 4096) {
   let data = "";
   for await (const chunk of request) {
     data += chunk;
-    if (Buffer.byteLength(data) > 4096) throw new Error("Request is too large");
+    if (Buffer.byteLength(data) > maxBytes) throw new Error("Request is too large");
   }
   return JSON.parse(data || "{}");
 }
@@ -88,6 +90,7 @@ export function createRetailerServer({ config, embed, apiKey, keyId, sessionSecr
   if (!apiKey || !keyId || embed.environment !== config.environment) {
     throw new Error("Matching server-side credentials and a provisioned embed are required");
   }
+  const catalogOrigin = exactOrigin(config.catalogApiOrigin ?? "https://api.buildcores.com");
   const admissions = new Map();
   const cookieSignature = (id) => createHmac("sha256", sessionSecret).update(id).digest("base64url");
   function visitor(request, response) {
@@ -135,12 +138,57 @@ export function createRetailerServer({ config, embed, apiKey, keyId, sessionSecr
         });
         return;
       }
-      if (request.method !== "POST" || !["/api/editor/open", "/api/editor/renew"].includes(path)) {
+      if (
+        request.method !== "POST" ||
+        !["/api/editor/open", "/api/editor/renew", "/api/compatibility", "/api/modeled-parts"].includes(path)
+      ) {
         json(response, 404, { error: "Not found" });
         return;
       }
       if (request.headers.origin !== merchantOrigin) {
         json(response, 403, { error: "Use the configured merchant origin" });
+        return;
+      }
+      if (path === "/api/modeled-parts") {
+        const { ids } = await readJson(request, 16 * 1024);
+        if (
+          !Array.isArray(ids) ||
+          !ids.length ||
+          ids.length > 50 ||
+          ids.some((id) => typeof id !== "string" || !id || id.length > 256)
+        ) {
+          json(response, 400, { error: "Invalid catalog selection." });
+          return;
+        }
+        try {
+          const upstream = await fetch(`${viewerOrigin}/part-details/by-ids`, {
+            method: "POST",
+            redirect: "error",
+            headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ environment: config.environment, ids, includeSpecs: false })
+          });
+          if (!upstream.ok) throw new Error("Model lookup failed");
+          const { parts } = await upstream.json();
+          json(response, 200, { ids: parts.filter((part) => part.has3dModel).map((part) => part.buildcoresId) });
+        } catch {
+          json(response, 502, { error: "3D model availability could not be checked." });
+        }
+        return;
+      }
+      if (path === "/api/compatibility") {
+        const { installed } = await readJson(request, 16 * 1024);
+        try {
+          const result = await checkInstalledParts({
+            installed,
+            catalogOrigin,
+            renderOrigin: viewerOrigin,
+            environment: config.environment,
+            apiKey
+          });
+          json(response, result.status, result.body);
+        } catch {
+          json(response, 502, { error: "Compatibility is temporarily unavailable." });
+        }
         return;
       }
       const body = await readJson(request);

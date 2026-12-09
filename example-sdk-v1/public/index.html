@@ -35,6 +35,18 @@
         <aside class="customizer" aria-label="Builder features">
           <p id="persistence-note" class="panel-note">Choose your configuration.</p>
           <p id="error" role="alert" hidden></p>
+          <section class="compat-card" aria-label="Compatibility Status">
+            <div class="compat-header">
+              <h2>Compatibility Status</h2>
+              <div id="check-result" role="status" data-status="pending">Opening viewer…</div>
+            </div>
+            <ul id="check-reasons"></ul>
+            <button id="check-retry" hidden>Retry check</button>
+            <details id="compat-details" hidden>
+              <summary>Compatibility Details</summary>
+              <ul id="installed-parts"></ul>
+            </details>
+          </section>
           <fieldset id="controls" disabled>
             <details class="feature" name="features" open>
               <summary>Parts</summary>
@@ -53,13 +65,14 @@
                   <option value="Storage">Storage</option>
                   <option value="PSU">Power supply</option>
                 </select>
+                <label for="instance">Installed part</label>
+                <select id="instance"></select>
+                <label class="check"><input type="checkbox" id="replacement-search" /> Find replacements for this part</label>
                 <div class="input-row">
                   <input id="part-query" aria-label="Search parts" placeholder="Search parts" />
                   <button id="search-parts">Search</button>
                 </div>
                 <select id="catalog" aria-label="Matching parts"></select>
-                <label for="instance">Installed part</label>
-                <select id="instance"></select>
                 <div class="button-row">
                   <button id="replace-part">Replace</button>
                   <button id="add-part">Add</button>
