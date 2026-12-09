@@ -3,6 +3,7 @@ export let editor;
 let state;
 let cooling;
 let products = [];
+let checkedSelection;
 let descriptors = [];
 let sdk;
 let catalogQueries = {};
@@ -22,7 +23,10 @@ async function api(path, body) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body ?? {})
   });
-  if (!response.ok) throw new Error(`Merchant backend request failed (${response.status})`);
+  if (!response.ok) {
+    const failure = await response.json().catch(() => ({}));
+    throw new Error(failure.error || `Merchant backend request failed (${response.status})`);
+  }
   return response.json();
 }
 
@@ -66,7 +70,9 @@ function update(next) {
     (build) => build.name,
     "No PC in this source"
   );
+  if (next.view.buildId && next.view.mode === sdk.ViewerViewMode.BUILD) $("build").value = next.view.buildId;
   renderInstances();
+  void checkCompatibility();
   $("setup-controls").disabled = !next.setup;
   if (next.setup) {
     $("setup-note").textContent = next.setup.name;
@@ -164,8 +170,22 @@ async function search(kind) {
   const setup = kind === "setup";
   const category = $(setup ? "setup-category" : "part-category").value;
   const query = $(setup ? "setup-query" : "part-query").value || catalogQueries[category] || "";
-  const result = await call("searchParts", { category, query }, () => editor.searchParts({ category, query }));
+  const input = { category, query };
+  if (!setup) {
+    const instanceId = $("instance").value;
+    if (!instanceId) $("replacement-search").checked = false;
+    $("replacement-search").disabled = !instanceId;
+    if ($("replacement-search").checked) input.replaceInstanceId = instanceId;
+    $("catalog").replaceChildren();
+    $("add-part").disabled = true;
+    $("replace-part").disabled = true;
+  }
+  const result = await call("searchParts", input, () => editor.searchParts(input));
   if (setup) products = result.parts;
+  else {
+    $("add-part").disabled = !result.parts.length || Boolean(input.replaceInstanceId);
+    $("replace-part").disabled = !result.parts.length || !$("instance").value;
+  }
   options(
     setup ? "setup-catalog" : "catalog",
     result.parts,
@@ -226,6 +246,7 @@ async function changePart(action) {
     if (action === "replace") input.partId = required("catalog");
   }
   await call(`parts.${action}`, input, () => editor.parts[action](input));
+  await search("part");
   await refreshCooling();
 }
 
@@ -243,7 +264,11 @@ async function changeFan(action) {
 }
 
 function entityTarget() {
-  return { kind: sdk.ViewerTargetKind.INSTANCE, ownerId: state.setup.id, instanceId: required("entity") };
+  return {
+    kind: sdk.ViewerTargetKind.INSTANCE,
+    ownerId: state.setup.id,
+    instanceId: required("entity")
+  };
 }
 
 function selectedProduct() {
@@ -272,17 +297,24 @@ function showDescriptor() {
   $("configuration").value = JSON.stringify(descriptor?.value ?? {}, null, 2);
 }
 
+async function findModeledChoice(category, current) {
+  const input = { category, query: catalogQueries[category] ?? "" };
+  if (current) input.replaceInstanceId = current.instanceId;
+  const { parts } = await call("searchParts", input, () => editor.searchParts(input));
+  const choices = parts.filter((part) => part.id !== current?.partId);
+  if (!choices.length) return;
+  const { ids } = await api("/api/modeled-parts", { ids: choices.map((part) => part.buildcoresId) });
+  return choices.find((part) => ids.includes(part.buildcoresId));
+}
+
 async function runDemo() {
   document.body.dataset.tour = "running";
   try {
     if (state.setup) await changeView({ mode: sdk.ViewerViewMode.BUILD, buildId: selectedBuild().id });
     const build = selectedBuild();
-    const catalog = await call("searchParts", { category: "GPU" }, () =>
-      editor.searchParts({ category: "GPU", query: catalogQueries.GPU ?? "" })
-    );
     const current = build.parts.find((part) => part.category === "GPU");
-    const next = catalog.parts.find((part) => part.id !== current?.partId);
-    if (!next) throw new Error("This source needs an available GPU in its catalog for the tour");
+    const next = await findModeledChoice("GPU", current);
+    if (!next) throw new Error("The tour needs a compatible replacement GPU with an enabled 3D model.");
     if (current) {
       const input = { buildId: build.id, instanceId: current.instanceId, partId: next.id };
       await call("parts.replace", input, () => editor.parts.replace(input));
@@ -290,15 +322,12 @@ async function runDemo() {
       const input = { buildId: build.id, category: "GPU", partId: next.id };
       await call("parts.add", input, () => editor.parts.add(input));
     }
-    const fans = await call("searchParts", { category: "CaseFan" }, () =>
-      editor.searchParts({ category: "CaseFan", query: catalogQueries.CaseFan ?? "" })
-    );
-    if (fans.parts[0]) {
-      const input = { buildId: build.id, category: "CaseFan", partId: fans.parts[0].id };
-      await call("parts.add", input, () => editor.parts.add(input));
-    }
+    const modeledFan = await findModeledChoice("CaseFan");
+    if (!modeledFan) throw new Error("The tour needs a compatible case fan with an enabled 3D model.");
+    const addFan = { buildId: build.id, category: "CaseFan", partId: modeledFan.id };
+    await call("parts.add", addFan, () => editor.parts.add(addFan));
     await refreshCooling();
-    const fan = cooling.available.find((entry) => entry.slotKeys.length);
+    const fan = cooling.available.find((entry) => entry.partId === modeledFan.id && entry.slotKeys.length);
     if (!fan) throw new Error("The tour needs a case with authored fan slots and a compatible case fan");
     const input = { buildId: build.id, slotKey: fan.slotKeys[0], partId: fan.partId };
     await call("cooling.place", input, () => editor.cooling.place(input));
@@ -309,13 +338,15 @@ async function runDemo() {
     await call("rgb.set", { color: "#8cffb5", brightness: 80 }, () =>
       editor.rgb.set({ color: "#8cffb5", brightness: 80 })
     );
-    const preferences = { engine: { modelSettings: { quality: "medium" } }, environment: { showGrid: true } };
+    const preferences = {
+      engine: { modelSettings: { quality: "medium" } },
+      environment: { showGrid: true }
+    };
     await call("setRenderPreferences", preferences, () => editor.setRenderPreferences(preferences));
     if (state.setup) {
       await changeView({ mode: sdk.ViewerViewMode.SETUP });
-      const catalog = await editor.searchParts({ category: "Keyboard", query: catalogQueries.Keyboard ?? "" });
-      if (catalog.parts[0]) {
-        const product = catalog.parts[0];
+      const product = await findModeledChoice("Keyboard");
+      if (product) {
         const input = { category: product.category, buildcoresId: product.buildcoresId };
         const before = new Set(state.setup.entities.map((entity) => entity.entityId));
         await call("setup.addProduct", input, () => editor.setup.addProduct(input));
@@ -339,12 +370,97 @@ async function runDemo() {
   }
 }
 
+function listItem(text) {
+  const item = document.createElement("li");
+  item.textContent = text;
+  return item;
+}
+
+async function checkCompatibility(force = false) {
+  const build = state.builds.find((pc) => pc.id === $("build").value);
+  const products = new Map();
+  for (const { partId, name } of build?.parts ?? []) {
+    const product = products.get(partId);
+    if (product) product.count++;
+    else products.set(partId, { partId, name, count: 1 });
+  }
+  const installed = [...products.values()].map(({ partId, count }) => ({ partId, count }));
+  const key = JSON.stringify([build?.id, installed]);
+  if (!force && checkedSelection?.key === key) return;
+
+  // Both command replies and onChange report accepted edits. Only the newest selection may publish a verdict.
+  const selection = { key };
+  checkedSelection = selection;
+  const result = $("check-result");
+  const reasons = $("check-reasons");
+  const details = $("compat-details");
+  const rows = $("installed-parts");
+  reasons.replaceChildren();
+  rows.replaceChildren();
+  details.hidden = true;
+  result.dataset.status = "pending";
+  $("check-retry").hidden = true;
+  if (!installed.length) {
+    result.textContent = "No parts selected";
+    return;
+  }
+  result.textContent = "Checking…";
+  try {
+    const response = await api("/api/compatibility", { installed });
+    if (checkedSelection !== selection) return;
+    if (response.status === "unresolved") {
+      result.textContent = "Unable to check";
+      for (const part of response.unresolved) {
+        const product = products.get(response.inputPartIds[part.inputIndex]);
+        reasons.append(listItem(`Could not identify ${product?.name ?? part.buildcoresId}.`));
+      }
+      return;
+    }
+    const incompatible = response.summary.overallStatus === "INCOMPATIBLE";
+    result.dataset.status = incompatible ? "incompatible" : "compatible";
+    result.textContent = incompatible ? "Incompatible" : "Compatible";
+    const productForInstance = new Map(
+      response.instances.map((instance) => [instance.instanceId, response.inputPartIds[instance.inputIndex]])
+    );
+    const conflicts = response.summary.findings.filter((finding) => finding.severity === "error");
+    for (const message of new Set(conflicts.map((finding) => finding.message))) reasons.append(listItem(message));
+    for (const { partId, name } of products.values()) {
+      const messages = new Set(
+        conflicts
+          .filter((finding) => finding.affectedInstanceIds.some((id) => productForInstance.get(id) === partId))
+          .map((finding) => finding.message)
+      );
+      const row = document.createElement("li");
+      const label = document.createElement("span");
+      const purchases = response.inputPartIds.filter((id) => id === partId).length;
+      label.textContent = purchases > 1 ? `${name.trim()} × ${purchases}` : name;
+      const status = document.createElement("span");
+      status.className = messages.size ? "part-conflict" : "part-compatible";
+      status.textContent = messages.size ? "Incompatible" : "Compatible";
+      row.append(label, status);
+      for (const message of messages) {
+        const reason = document.createElement("p");
+        reason.textContent = message;
+        row.append(reason);
+      }
+      rows.append(row);
+    }
+    details.hidden = false;
+  } catch (error) {
+    if (checkedSelection !== selection) return;
+    result.textContent = "Unable to check";
+    reasons.append(listItem(errorMessage(error)));
+    $("check-retry").hidden = false;
+  }
+}
+
 async function start() {
   const response = await fetch("/api/config");
   if (!response.ok) throw new Error("The merchant demo configuration is unavailable");
   const config = await response.json();
   $("title").textContent = config.title;
   catalogQueries = config.catalogQueries;
+  $("check-retry").addEventListener("click", () => void checkCompatibility(true));
   sdk = await import(`${config.viewerOrigin}/embed-assets/customer-sdk.js`);
   const admission = await api("/api/editor/open");
   const iframe = $("renderer");
@@ -375,14 +491,23 @@ async function start() {
     void act(() => search("part"));
   });
   $("build").addEventListener("change", () => {
-    renderInstances();
-    void act(refreshCooling);
+    const buildId = selectedBuild().id;
+    void act(async () => {
+      if (state.view.mode === sdk.ViewerViewMode.BUILD) await changeView({ mode: sdk.ViewerViewMode.BUILD, buildId });
+      renderInstances();
+      void checkCompatibility();
+      await search("part");
+      await refreshCooling();
+    });
   });
   $("fan").addEventListener("change", renderSlots);
   $("descriptor").addEventListener("change", showDescriptor);
   $("brightness").addEventListener("input", () => {
     $("brightness-value").textContent = `${$("brightness").value}%`;
   });
+  for (const id of ["replacement-search", "instance"]) {
+    $(id).addEventListener("change", () => void act(() => search("part")));
+  }
   on("search-parts", () => search("part"));
   on("search-setup", () => search("setup"));
   for (const action of ["add", "replace", "remove"]) on(`${action}-part`, () => changePart(action));
@@ -429,7 +554,11 @@ async function start() {
     const positionMm = Object.fromEntries(
       ["x", "y", "z"].map((axis) => [axis, Number($("position-" + axis).value) * 1000])
     );
-    const input = { target, descriptorId: descriptor.id, value: { ...descriptor.value, positionMm } };
+    const input = {
+      target,
+      descriptorId: descriptor.id,
+      value: { ...descriptor.value, positionMm }
+    };
     await call("configuration.edit", input, () => editor.configuration.edit(input));
   });
   on("discover", discover);

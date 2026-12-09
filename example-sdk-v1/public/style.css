@@ -345,3 +345,94 @@ footer a:hover {
     max-width: 180px;
   }
 }
+
+.compat-card {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.compat-header,
+#installed-parts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.compat-header h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+#check-result {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+}
+#check-result[data-status="compatible"],
+.part-compatible {
+  color: #215eb5;
+}
+#check-result[data-status="incompatible"],
+.part-conflict,
+#installed-parts p,
+#check-reasons {
+  color: #b42331;
+}
+#check-result[data-status="compatible"]::before,
+#check-result[data-status="incompatible"]::before {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-weight: 750;
+}
+#check-result[data-status="compatible"]::before {
+  content: "✓" / "";
+  background: #e4efff;
+}
+#check-result[data-status="incompatible"]::before {
+  content: "!" / "";
+  background: #fce6e7;
+}
+#compat-details {
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
+  padding-top: 10px;
+}
+#compat-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+#installed-parts,
+#check-reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#check-reasons li {
+  margin-top: 8px;
+  font-size: 13px;
+}
+#installed-parts li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0;
+  font-size: 12px;
+}
+#installed-parts li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+#installed-parts p {
+  grid-column: 1 / -1;
+  margin: 0;
+}

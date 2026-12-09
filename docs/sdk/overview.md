@@ -34,6 +34,7 @@ installation is required.
 ## Guides
 
 - [Browser quickstart](./quickstart.md): add a viewer to your page.
+- [PC Compatibility Engine (Beta)](./compatibility.md) covers compatible part searches and whole-build checks.
 - [Setup Builder (Beta)](./setup-builder.md): add PCs and desk products to a saved workspace.
 - [3D PC Builder Sample](./sample.md): run a complete browser and backend example.
 - [Backend authentication](./authentication.md): register an embed and issue access tokens.
