@@ -1,9 +1,9 @@
 ---
-title: PC part compatibility
+title: PC Compatibility Engine (Beta)
 description: Find parts that fit the active PC and explain conflicts in a proposed build.
 ---
 
-# PC part compatibility
+# PC Compatibility Engine (Beta)
 
 Use the part browser when a shopper is choosing a component. Use a whole-build check when your backend already has a parts list and needs to explain a conflict.
 
