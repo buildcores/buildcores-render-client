@@ -4,7 +4,7 @@ let state;
 let cooling;
 let products = [];
 let checkedSelection;
-let excludedCompatibilityCategories;
+let compatibilityCategories;
 let descriptors = [];
 let sdk;
 let catalogQueries = {};
@@ -379,18 +379,21 @@ function listItem(text) {
 
 async function checkCompatibility(force = false) {
   const build = state.builds.find((pc) => pc.id === $("build").value);
-  const unmatched = build?.unmatchedParts ?? [];
-  $("unmatched-parts").replaceChildren(
-    ...unmatched.map((item) => listItem(`${item.name} · ${item.sku} (placeholder, not checked)`))
+  const unchecked = (build?.unmatchedParts ?? []).map((item) =>
+    listItem(`${item.name} · ${item.sku} (placeholder, not checked)`)
   );
-  $("unmatched-parts").hidden = !unmatched.length;
   const products = new Map();
-  for (const { partId, name, category } of build?.parts ?? []) {
-    if (excludedCompatibilityCategories.includes(category)) continue;
+  for (const { partId, name, category, placeholder } of build?.parts ?? []) {
+    if (!compatibilityCategories.includes(category)) {
+      if (placeholder) unchecked.push(listItem(`${name} (placeholder, not checked)`));
+      continue;
+    }
     const product = products.get(partId);
     if (product) product.count++;
     else products.set(partId, { partId, name, count: 1 });
   }
+  $("unchecked-parts").replaceChildren(...unchecked);
+  $("unchecked-parts").hidden = !unchecked.length;
   const installed = [...products.values()].map(({ partId, count }) => ({ partId, count }));
   const key = JSON.stringify([build?.id, installed]);
   if (!force && checkedSelection?.key === key) return;
@@ -467,7 +470,7 @@ async function start() {
   const config = await response.json();
   $("title").textContent = config.title;
   catalogQueries = config.catalogQueries;
-  excludedCompatibilityCategories = config.excludedCompatibilityCategories;
+  compatibilityCategories = config.compatibilityCategories;
   $("check-retry").addEventListener("click", () => void checkCompatibility(true));
   sdk = await import(`${config.viewerOrigin}/embed-assets/customer-sdk.js`);
   const admission = await api("/api/editor/open");

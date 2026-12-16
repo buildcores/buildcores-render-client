@@ -2,7 +2,7 @@ import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 
-import { checkInstalledParts, excludedCompatibilityCategories } from "./compatibility.mjs";
+import { checkInstalledParts, compatibilityCategories } from "./compatibility.mjs";
 
 const PUBLIC = new URL("./public/", import.meta.url);
 const VISITOR_COOKIE = "nova_demo_visitor";
@@ -133,7 +133,7 @@ export function createRetailerServer({ config, embed, apiKey, keyId, sessionSecr
           viewerOrigin,
           brand: "BuildCores",
           title: config.title ?? "3D PC Builder Sample",
-          excludedCompatibilityCategories,
+          compatibilityCategories,
           catalogQueries: config.catalogQueries ?? {},
           preset: config.preset
         });

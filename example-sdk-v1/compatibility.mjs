@@ -1,4 +1,15 @@
-export const excludedCompatibilityCategories = ["Monitor", "Accessory"];
+// Keep in sync with the Render API's CompatibilityCategory values.
+export const compatibilityCategories = [
+  "CPU",
+  "Motherboard",
+  "CPUCooler",
+  "PCCase",
+  "Storage",
+  "GPU",
+  "PSU",
+  "RAM",
+  "CaseFan"
+];
 
 // The editor identifies installed catalog rows by ID. The compatibility API expects public IDs and one row per purchase.
 export async function checkInstalledParts({
@@ -30,8 +41,8 @@ export async function checkInstalledParts({
   const inputPartIds = [];
   for (const { partId, count } of installed) {
     const part = byId.get(partId);
-    if (excludedCompatibilityCategories.includes(part?.part_category)) continue;
-    if (!part?.buildcores_id)
+    if (part?.part_category && !compatibilityCategories.includes(part.part_category)) continue;
+    if (!part?.part_category || !part.buildcores_id)
       return {
         status: 422,
         body: { error: "An installed product is missing from the public catalog." }

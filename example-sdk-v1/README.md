@@ -108,7 +108,7 @@ saved-PC/Setup example.
 
 ## PC Compatibility Engine (Beta)
 
-Monitors and accessories stay in the viewer and are excluded from compatibility requests and results. The sample lists unmatched retailer SKUs separately as unchecked placeholders. The panel checks the selected PC when the viewer opens and after an add, replacement, or removal. It shows Compatible or Incompatible, with blocking reasons and per-product results under Compatibility Details. Changing lighting or camera settings leaves the current verdict in place.
+The sample checks only the nine [supported PC categories](../docs/sdk/compatibility.md#check-a-proposed-build). Monitors and accessories stay in the viewer and are excluded from compatibility requests and results. Unmatched retailer SKUs and placeholders outside the supported categories appear separately as unchecked. The panel checks the selected PC when the viewer opens and after an add, replacement, or removal. It shows Compatible or Incompatible, with blocking reasons and per-product results under Compatibility Details. Changing lighting or camera settings leaves the current verdict in place.
 
 The storefront takes installed catalog IDs from the SDK’s editor state. The merchant server looks up those IDs through the public BuildCores catalog, converts rendered RAM sticks into purchased kits, and calls `POST /part-details/compatibility` with its server-side Render API key. For a local BuildCores API, set `catalogApiOrigin` in the server configuration. It defaults to `https://api.buildcores.com`.
 

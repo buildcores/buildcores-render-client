@@ -87,6 +87,37 @@ test("omits monitors and accessories while preserving the input index of each ch
   assert.deepEqual(result.body.inputPartIds, [cpu]);
 });
 
+test("a non-3D OS and a keyboard do not invalidate a dual GPU check", async () => {
+  const gpu = "555555555555555555555555";
+  const os = "666666666666666666666666";
+  const keyboard = "777777777777777777777777";
+  const rows = [
+    { partId: os, count: 1 },
+    { partId: gpu, count: 2 },
+    { partId: keyboard, count: 1 }
+  ];
+  const result = await check(rows, async (url, options) => {
+    if (url.origin === "https://catalog.example") {
+      return Response.json({
+        result: {
+          data: [
+            { community_id: os, part_category: "OS", buildcores_id: "software" },
+            { community_id: gpu, part_category: "GPU", buildcores_id: "graphics" },
+            { community_id: keyboard, part_category: "Keyboard", buildcores_id: "keyboard" }
+          ]
+        }
+      });
+    }
+    assert.deepEqual(JSON.parse(options.body).parts, [
+      { category: "GPU", buildcoresId: "graphics" },
+      { category: "GPU", buildcoresId: "graphics" }
+    ]);
+    return Response.json({ status: "evaluated" });
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.inputPartIds, [gpu, gpu]);
+});
+
 test("a selection containing only excluded items never requests a compatibility verdict", async () => {
   const result = await check(installed, async (url) => {
     assert.equal(url.origin, "https://catalog.example");
