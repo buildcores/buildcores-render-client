@@ -29,8 +29,7 @@ For categories that accept multiple purchases, such as RAM, the existing kits co
 
 ```js
 const state = await editor.getState();
-const activePc = state.builds.find((pc) => pc.id === state.view.buildId)
-  ?? state.builds[0];
+const activePc = state.builds.find((pc) => pc.id === state.view.buildId) ?? state.builds[0];
 const kit = activePc?.parts.find((part) => part.category === "RAM");
 if (!kit) throw new Error("Select an installed RAM kit to replace.");
 
@@ -51,22 +50,21 @@ function replaceKit(choice) {
 
 From your backend, send `POST /part-details/compatibility` with a Render API key or a delegated token with `data:read` access. Use the [public BuildCores IDs from catalog mapping](./catalog.md). The check also works for a parts list that has never been loaded into a viewer.
 
+Leave monitors and accessories out of the compatibility request. Keep them in the viewer and cart. Show items in `build.unmatchedParts` separately as unchecked. They have no BuildCores ID.
+
 Send 1–64 entries in the same order as your parts list. Include one entry for each kit or pack purchased. For example, buying two identical RAM kits means sending the same entry twice. Supported categories are `CPU`, `Motherboard`, `RAM`, `GPU`, `CPUCooler`, `PCCase`, `PSU`, `Storage`, and `CaseFan`.
 
 ```js
 // Node.js on your backend. Use a staging key with the staging environment.
 async function checkBuild(parts) {
-  const response = await fetch(
-    "https://www.renderapi.buildcores.com/part-details/compatibility",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.BUILDCORES_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ environment: "staging", parts })
-    }
-  );
+  const response = await fetch("https://www.renderapi.buildcores.com/part-details/compatibility", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.BUILDCORES_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ environment: "staging", parts })
+  });
   if (!response.ok) throw new Error(`Build check failed (HTTP ${response.status})`);
   return response.json();
 }
@@ -88,9 +86,7 @@ Use `affectedInstanceIds` and `instances[].inputIndex` to highlight the original
 
 ```js
 if (result.status === "evaluated") {
-  const inputIndexByInstance = new Map(
-    result.instances.map(({ instanceId, inputIndex }) => [instanceId, inputIndex])
-  );
+  const inputIndexByInstance = new Map(result.instances.map(({ instanceId, inputIndex }) => [instanceId, inputIndex]));
   for (const finding of result.summary.findings) {
     const rows = new Set(finding.affectedInstanceIds.map((id) => inputIndexByInstance.get(id)));
     console.log(finding.severity, finding.message, [...rows]);
@@ -100,11 +96,11 @@ if (result.status === "evaluated") {
 
 Read the verdict and coverage together. A partial build can already contain a definite conflict.
 
-| Field | How to use it |
-| --- | --- |
-| `summary.overallStatus` | `INCOMPATIBLE` means a conflict was found. For `COMPATIBLE_WITH_DISCLAIMERS`, show the findings alongside the verdict. `COMPATIBLE` means the evaluated checks passed. |
+| Field                    | How to use it                                                                                                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `summary.overallStatus`  | `INCOMPATIBLE` means a conflict was found. For `COMPATIBLE_WITH_DISCLAIMERS`, show the findings alongside the verdict. `COMPATIBLE` means the evaluated checks passed.            |
 | `summary.coverageStatus` | `awaitingSelection` means some checks still need parts. Use `missingCategories` to prompt for those selections. `complete` means no checks are waiting for additional selections. |
-| `summary.findings` | Use each finding's `code` for programmatic handling and `message` for the explanation shown to the shopper. |
+| `summary.findings`       | Use each finding's `code` for programmatic handling and `message` for the explanation shown to the shopper.                                                                       |
 
 ### Handle an unresolved part
 

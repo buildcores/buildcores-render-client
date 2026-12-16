@@ -63,3 +63,42 @@ test("an unresolved installed item suppresses the verdict on the entire build", 
   });
   assert.equal(result.status, 422);
 });
+
+test("omits monitors and accessories while preserving the input index of each checked purchase", async () => {
+  const monitor = "333333333333333333333333";
+  const accessory = "444444444444444444444444";
+  const rows = [monitor, cpu, accessory].map((partId) => ({ partId, count: 1 }));
+  const result = await check(rows, async (url, options) => {
+    if (url.origin === "https://catalog.example") {
+      return Response.json({
+        result: {
+          data: [
+            { community_id: monitor, part_category: "Monitor", buildcores_id: "display" },
+            { community_id: accessory, part_category: "Accessory", buildcores_id: "cable" },
+            { community_id: cpu, part_category: "CPU", buildcores_id: "processor" }
+          ]
+        }
+      });
+    }
+    assert.deepEqual(JSON.parse(options.body).parts, [{ category: "CPU", buildcoresId: "processor" }]);
+    return Response.json({ status: "evaluated" });
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.inputPartIds, [cpu]);
+});
+
+test("a selection containing only excluded items never requests a compatibility verdict", async () => {
+  const result = await check(installed, async (url) => {
+    assert.equal(url.origin, "https://catalog.example");
+    return Response.json({
+      result: {
+        data: [
+          { community_id: cpu, part_category: "Monitor", buildcores_id: "monitor" },
+          { community_id: ram, part_category: "Accessory", buildcores_id: "cable" }
+        ]
+      }
+    });
+  });
+  assert.equal(result.status, 422);
+  assert.equal(result.body.summary, undefined);
+});

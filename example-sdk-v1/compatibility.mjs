@@ -1,3 +1,5 @@
+export const excludedCompatibilityCategories = ["Monitor", "Accessory"];
+
 // The editor identifies installed catalog rows by ID. The compatibility API expects public IDs and one row per purchase.
 export async function checkInstalledParts({
   installed,
@@ -28,6 +30,7 @@ export async function checkInstalledParts({
   const inputPartIds = [];
   for (const { partId, count } of installed) {
     const part = byId.get(partId);
+    if (excludedCompatibilityCategories.includes(part?.part_category)) continue;
     if (!part?.buildcores_id)
       return {
         status: 422,
@@ -49,6 +52,7 @@ export async function checkInstalledParts({
       inputPartIds.push(partId);
     }
   }
+  if (!parts.length) return { status: 422, body: { error: "Select a PC component to check compatibility." } };
   const response = await fetchApi(new URL("/part-details/compatibility", renderOrigin), {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },

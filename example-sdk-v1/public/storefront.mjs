@@ -4,6 +4,7 @@ let state;
 let cooling;
 let products = [];
 let checkedSelection;
+let excludedCompatibilityCategories;
 let descriptors = [];
 let sdk;
 let catalogQueries = {};
@@ -102,7 +103,7 @@ function renderInstances() {
     "instance",
     installed,
     (part) => part.instanceId,
-    (part) => part.name,
+    (part) => (part.placeholder ? `${part.name} (placeholder)` : part.name),
     "No installed component"
   );
 }
@@ -378,8 +379,14 @@ function listItem(text) {
 
 async function checkCompatibility(force = false) {
   const build = state.builds.find((pc) => pc.id === $("build").value);
+  const unmatched = build?.unmatchedParts ?? [];
+  $("unmatched-parts").replaceChildren(
+    ...unmatched.map((item) => listItem(`${item.name} · ${item.sku} (placeholder, not checked)`))
+  );
+  $("unmatched-parts").hidden = !unmatched.length;
   const products = new Map();
-  for (const { partId, name } of build?.parts ?? []) {
+  for (const { partId, name, category } of build?.parts ?? []) {
+    if (excludedCompatibilityCategories.includes(category)) continue;
     const product = products.get(partId);
     if (product) product.count++;
     else products.set(partId, { partId, name, count: 1 });
@@ -401,7 +408,7 @@ async function checkCompatibility(force = false) {
   result.dataset.status = "pending";
   $("check-retry").hidden = true;
   if (!installed.length) {
-    result.textContent = "No parts selected";
+    result.textContent = "No PC components selected";
     return;
   }
   result.textContent = "Checking…";
@@ -460,6 +467,7 @@ async function start() {
   const config = await response.json();
   $("title").textContent = config.title;
   catalogQueries = config.catalogQueries;
+  excludedCompatibilityCategories = config.excludedCompatibilityCategories;
   $("check-retry").addEventListener("click", () => void checkCompatibility(true));
   sdk = await import(`${config.viewerOrigin}/embed-assets/customer-sdk.js`);
   const admission = await api("/api/editor/open");
