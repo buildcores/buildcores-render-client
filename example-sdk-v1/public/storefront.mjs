@@ -8,6 +8,11 @@ let compatibilityCategories;
 let descriptors = [];
 let sdk;
 let catalogQueries = {};
+const samples = new Map();
+const PC = "pc";
+const SETUP = "setup";
+const pcSubtitle = $("subtitle").textContent;
+let currentSample;
 
 function errorMessage(error) {
   let message = "The demo request could not be completed";
@@ -73,10 +78,20 @@ function update(next) {
   );
   if (next.view.buildId && next.view.mode === sdk.ViewerViewMode.BUILD) $("build").value = next.view.buildId;
   renderInstances();
-  void checkCompatibility();
+  const inSetup = next.view.mode === sdk.ViewerViewMode.SETUP;
+  $("compatibility").hidden = inSetup;
+  $("pc-parts").hidden = inSetup;
+  $("pc-fans").hidden = inSetup;
+  if (!inSetup) void checkCompatibility();
+  $("setup-parts").hidden = !next.setup;
   $("setup-controls").disabled = !next.setup;
   if (next.setup) {
-    $("setup-note").textContent = next.setup.name;
+    $("view-build").disabled = !inSetup || !next.builds.length;
+    $("view-setup").disabled = inSetup;
+    $("setup-note").textContent = inSetup
+      ? "Choose an item or drag it in the viewer."
+      : "Inspecting the PC from this setup.";
+    const previousEntity = $("entity").value;
     options(
       "entity",
       next.setup.entities,
@@ -84,10 +99,23 @@ function update(next) {
       (entity) => `${entity.name}${entity.enabled ? "" : " (hidden)"}`,
       "No setup items"
     );
+    if (!previousEntity) {
+      const keyboard = next.setup.entities.find((item) => item.category === "Keyboard");
+      if (keyboard) $("entity").value = keyboard.entityId;
+    }
+    renderEntityActions();
   }
   $("quality").value = next.renderPreferences.engine.modelSettings.quality;
   $("grid").checked = next.renderPreferences.environment.showGrid;
   $("background").checked = next.renderPreferences.environment.showBackground;
+}
+
+function renderEntityActions() {
+  const item = state.setup.entities.find((entry) => entry.entityId === $("entity").value);
+  for (const id of ["replace-product", "copy-product", "remove-product"]) $(id).disabled = !item?.buildcoresId;
+  $("toggle-product").disabled = !item;
+  $("toggle-product").textContent = item?.enabled ? "Hide" : "Show";
+  $("position-product").disabled = !item || Boolean(item.parentId);
 }
 
 function selectedBuild() {
@@ -143,13 +171,23 @@ async function syncLighting() {
 
 async function changeView(input) {
   await call("setView", input, () => editor.setView(input));
+  if (input.mode === sdk.ViewerViewMode.BUILD) {
+    await search("part");
+    await refreshCooling();
+  }
+}
+
+function setBusy(busy) {
+  document.body.dataset.busy = String(busy);
+  $("controls").disabled = busy || !state;
+  $("tour").disabled = busy || !state;
+  $("pc-sample").disabled = busy;
+  $("setup-sample").disabled = busy;
 }
 
 async function act(run) {
-  $("controls").disabled = true;
-  $("tour").disabled = true;
+  setBusy(true);
   $("error").hidden = true;
-  document.body.dataset.busy = "true";
   try {
     await run();
     await syncLighting();
@@ -157,9 +195,7 @@ async function act(run) {
     $("error").textContent = errorMessage(error);
     $("error").hidden = false;
   } finally {
-    $("controls").disabled = false;
-    $("tour").disabled = false;
-    document.body.dataset.busy = "false";
+    setBusy(false);
   }
 }
 
@@ -304,7 +340,9 @@ async function findModeledChoice(category, current) {
   const { parts } = await call("searchParts", input, () => editor.searchParts(input));
   const choices = parts.filter((part) => part.id !== current?.partId);
   if (!choices.length) return;
-  const { ids } = await api("/api/modeled-parts", { ids: choices.map((part) => part.buildcoresId) });
+  const { ids } = await api("/api/modeled-parts", {
+    ids: choices.map((part) => part.buildcoresId)
+  });
   return choices.find((part) => ids.includes(part.buildcoresId));
 }
 
@@ -464,38 +502,120 @@ async function checkCompatibility(force = false) {
   }
 }
 
-async function start() {
-  const response = await fetch("/api/config");
-  if (!response.ok) throw new Error("The merchant demo configuration is unavailable");
-  const config = await response.json();
-  $("title").textContent = config.title;
-  catalogQueries = config.catalogQueries;
-  compatibilityCategories = config.compatibilityCategories;
-  $("check-retry").addEventListener("click", () => void checkCompatibility(true));
-  sdk = await import(`${config.viewerOrigin}/embed-assets/customer-sdk.js`);
-  const admission = await api("/api/editor/open");
-  const iframe = $("renderer");
-  editor = sdk.connectRenderEmbedCustomer({
+async function connectSample(config, sample, iframe) {
+  const admission = await api("/api/editor/open", { sample });
+  const session = sdk.connectRenderEmbedCustomer({
     iframe,
     viewerOrigin: config.viewerOrigin,
+    // A saved Setup loads the complete desk and attached PC before the first command can run.
+    requestTimeoutMs: sample === SETUP ? 120_000 : undefined,
     getGrant: async () => (await api("/api/editor/renew", { editorSession: admission.editorSession })).token,
-    onChange: update,
+    onChange: (next) => {
+      if (editor === session) update(next);
+    },
     onError: () => {
+      if (editor !== session) return;
       $("error").textContent = "The editor connection failed. Reload the page to reconnect.";
       $("error").hidden = false;
     }
   });
-  // Attach before navigation so the ready event cannot race the SDK listener.
+  // Connect before navigating. Each iframe retains its own grant, camera and edits between switches.
   iframe.src = admission.iframeUrl;
-  // getState waits for readiness with the SDK's normal command timeout.
-  update(await editor.getState());
-  if (config.preset) update(await editor.pc.load(config.preset));
-  await search("part");
-  await refreshCooling();
-  await syncLighting();
-  $("controls").disabled = false;
-  $("tour").disabled = false;
-  document.body.dataset.ready = "true";
+  try {
+    const initial = await session.getState();
+    if (sample === SETUP) {
+      if (!initial.setup) throw new Error("The selected template is not a Setup.");
+      if (initial.view.mode !== sdk.ViewerViewMode.SETUP) await session.setView({ mode: sdk.ViewerViewMode.SETUP });
+    } else if (config.preset) {
+      await session.pc.load(config.preset);
+    }
+    return session;
+  } catch (error) {
+    session.dispose();
+    iframe.removeAttribute("src");
+    throw error;
+  }
+}
+
+function showSample(config, sample) {
+  const setup = sample === SETUP;
+  $("renderer").hidden = setup;
+  $("setup-renderer").hidden = !setup;
+  $("pc-sample").setAttribute("aria-pressed", String(!setup));
+  $("setup-sample").setAttribute("aria-pressed", String(setup));
+  document.title = $("title").textContent = setup ? "Setup Builder Sample" : config.title;
+  $("subtitle").textContent = setup ? "Arrange desk gear, swap peripherals, and adjust the lighting." : pcSubtitle;
+  $("tour").textContent = setup ? "Try blue lighting" : "Run feature demo";
+}
+
+async function openSample(config, sample) {
+  if (sample === currentSample) return;
+  setBusy(true);
+  $("error").hidden = true;
+  const previous = currentSample;
+  try {
+    if (state?.setup) await editor.flush();
+    $("connection").textContent = "Opening viewer…";
+    $("persistence-note").textContent = sample === SETUP ? "Loading the desk and its PC…" : "Loading the PC…";
+    $("controls").hidden = true;
+    $("compatibility").hidden = true;
+    $("revision").hidden = true;
+    showSample(config, sample);
+    if (!samples.has(sample)) {
+      const frame = sample === SETUP ? $("setup-renderer") : $("renderer");
+      samples.set(sample, await connectSample(config, sample, frame));
+    }
+    const session = samples.get(sample);
+    const next = await session.getState();
+    editor = session;
+    currentSample = sample;
+    checkedSelection = undefined;
+    descriptors = [];
+    products = [];
+    $("descriptor").replaceChildren();
+    $("configuration").value = "";
+    $("setup-catalog").replaceChildren();
+    $("replacement-search").checked = false;
+    $("compat-details").open = false;
+    $("activity").replaceChildren();
+    update(next);
+    $(next.setup ? "setup-parts" : "pc-parts").open = true;
+    document.querySelector(".customizer").scrollTop = 0;
+    if (next.setup) await search("setup");
+    if (next.view.mode === sdk.ViewerViewMode.BUILD && next.builds.length) {
+      await search("part");
+      await refreshCooling();
+    }
+    await syncLighting();
+    document.body.dataset.ready = "true";
+  } catch (error) {
+    if (previous && currentSample === previous) {
+      showSample(config, previous);
+      update(state);
+    } else if (!currentSample) {
+      $("connection").textContent = "Demo unavailable";
+    }
+    $("error").textContent = errorMessage(error);
+    $("error").hidden = false;
+  } finally {
+    $("controls").hidden = false;
+    $("revision").hidden = false;
+    setBusy(false);
+  }
+}
+
+async function start() {
+  const response = await fetch("/api/config");
+  if (!response.ok) throw new Error("The merchant demo configuration is unavailable");
+  const config = await response.json();
+  catalogQueries = config.catalogQueries;
+  compatibilityCategories = config.compatibilityCategories;
+  $("check-retry").addEventListener("click", () => void checkCompatibility(true));
+  sdk = await import(`${config.viewerOrigin}/embed-assets/customer-sdk.js`);
+  $("samples").hidden = !config.hasSetupSample;
+  if (config.hasSetupSample) $("controls").prepend($("setup-parts"));
+  $("pc-sample").addEventListener("click", () => void openSample(config, PC));
+  $("setup-sample").addEventListener("click", () => void openSample(config, SETUP));
 
   $("part-category").addEventListener("change", () => {
     renderInstances();
@@ -504,11 +624,7 @@ async function start() {
   $("build").addEventListener("change", () => {
     const buildId = selectedBuild().id;
     void act(async () => {
-      if (state.view.mode === sdk.ViewerViewMode.BUILD) await changeView({ mode: sdk.ViewerViewMode.BUILD, buildId });
-      renderInstances();
-      void checkCompatibility();
-      await search("part");
-      await refreshCooling();
+      await changeView({ mode: sdk.ViewerViewMode.BUILD, buildId });
     });
   });
   $("fan").addEventListener("change", renderSlots);
@@ -521,6 +637,13 @@ async function start() {
   }
   on("search-parts", () => search("part"));
   on("search-setup", () => search("setup"));
+  $("entity").addEventListener("change", renderEntityActions);
+  $("setup-category").addEventListener("change", () => {
+    $("setup-query").value = "";
+    products = [];
+    $("setup-catalog").replaceChildren();
+    void act(() => search("setup"));
+  });
   for (const action of ["add", "replace", "remove"]) on(`${action}-part`, () => changePart(action));
   for (const action of ["place", "move", "flip", "remove"]) on(`${action}-fan`, () => changeFan(action));
   on("apply-rgb", () => {
@@ -582,8 +705,16 @@ async function start() {
     };
     return call("configuration.edit", input, () => editor.configuration.edit(input));
   });
-  on("tour", runDemo);
-  window.addEventListener("pagehide", () => editor.dispose());
+  on("tour", async () => {
+    if (currentSample !== SETUP) return runDemo();
+    if (state.view.mode !== sdk.ViewerViewMode.SETUP) await changeView({ mode: sdk.ViewerViewMode.SETUP });
+    const lighting = { color: "#185bff", brightness: 65 };
+    await call("rgb.set", lighting, () => editor.rgb.set(lighting));
+  });
+  window.addEventListener("pagehide", () => {
+    for (const session of samples.values()) session.dispose();
+  });
+  await openSample(config, PC);
 }
 
 void start().catch((error) => {

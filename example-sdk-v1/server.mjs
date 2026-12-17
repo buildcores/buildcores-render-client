@@ -7,8 +7,8 @@ try {
   const apiKey = process.env.BUILDCORES_API_KEY;
   const keyId = process.env.BUILDCORES_API_KEY_ID;
   if (!apiKey || !keyId) throw new Error("Set BUILDCORES_API_KEY and BUILDCORES_API_KEY_ID on the merchant server");
-  const embed = await provisionRetailer({ config, apiKey });
-  const server = createRetailerServer({ config, embed, apiKey, keyId });
+  const registrations = await provisionRetailer({ config, apiKey });
+  const server = createRetailerServer({ config, ...registrations, apiKey, keyId });
   const address = new URL(config.merchantOrigin);
   const port = Number(address.port || 80);
   server.listen(port, "127.0.0.1", () => {

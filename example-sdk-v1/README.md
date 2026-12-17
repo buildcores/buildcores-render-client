@@ -1,4 +1,4 @@
-# 3D PC Builder Sample
+# PC Build and Setup Builder samples
 
 A minimal, light-mode PC builder with plain JavaScript, a Node backend, and the
 hosted BuildCores 3D viewer. No React, package installation, or build step is required.
@@ -18,7 +18,8 @@ cd example-sdk-v1
 cp config.example.json config.json
 ```
 
-The sample opens with a configured PC. To change its parts, use public BuildCores IDs in `config.json`.
+The sample opens on **PC Build**. Choose **Setup Builder** below the viewer to open the desk.
+To change the PC parts, use public BuildCores IDs in `config.json`.
 Use [Catalog mapping](https://buildcores.github.io/buildcores-render-client/sdk/catalog/)
 to map your products. The API host is `https://www.renderapi.buildcores.com`.
 
@@ -56,7 +57,24 @@ and resets the camera. It needs a case with authored fan slots, an available
 replacement GPU, and a compatible fan. Optional `catalogQueries` can set search
 defaults, such as `{ "GPU": "GeForce", "CaseFan": "120" }`.
 
-## Saved PC or Setup
+## Setup Builder sample
+
+The second tab opens an editable copy of a [published setup](https://www.buildcores.com/setup/ABIJEty9I?view=setup).
+The layout pairs a desktop PC and a single monitor with the Logitech PRO X2 SUPERSTRIKE
+from the BuildCores blue-lit desk preview. Choose **Try blue lighting**, hide the monitor, or
+select **Inspect PC** to see the PC inside this setup. **Full setup** returns to the desk.
+
+The two samples have separate registrations. The merchant server signs a new
+session only the first time each viewer opens on the page. Opening both counts
+as two admissions. Switching back reuses the existing iframe and keeps your edits.
+PC changes reset on refresh. Setup edits autosave to a guest copy and leave the
+published setup unchanged.
+
+To use your own desk, change `setupSample.shareCode` to an authorized Setup share code
+and restart the server. Remove `setupSample` for a PC-only demo. If the server
+cannot register the Setup, it logs a warning and the PC sample stays available.
+
+## Single saved PC or Setup
 
 Use `config.saved.example.json` as the template instead. Set `source.shareCode`
 to a Build owned by your BuildCores account or an authorized published Build. **Setup Builder mode is in beta.**
@@ -95,10 +113,11 @@ loopback and includes no checkout.
 
 ```bash
 npm run check
+npm test
 ```
 
-This checks JavaScript syntax. Rendering requires the configured API access and
-valid product IDs.
+These check syntax, compatibility requests, and sample registration and renewal.
+Rendering requires the configured API access and valid product IDs.
 
 Adapted from [BuildCoresBase PR #1961](https://github.com/buildcores/BuildCoresBase/pull/1961),
 `examples/render-embed-retailer` at `c4b29467cf28c4ec1472484c2a2e52459018a588`.

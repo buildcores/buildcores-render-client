@@ -77,7 +77,10 @@ Setup mode requires a saved workspace. The `pc.load`, `pc.export`, and
 
 ## Try the sample
 
-In the [3D PC Builder Sample](./sample.md), start from
-`config.saved.example.json`. Set `source.kind` to `"setup"` and
-`source.shareCode` to your authorized Setup's share code. Omit `preset`.
-Include a PC in the Setup to try the sample's guided demo.
+In the [builder sample](./sample.md), start with `config.example.json` and choose
+**Setup Builder** below the viewer. Change `setupSample.shareCode` to use another
+authorized Setup. Switch to **PC Build** to return to the standalone PC.
+
+For a Setup-only storefront, use `config.saved.example.json`. Set `source.kind`
+to `"setup"` and `source.shareCode` to your authorized Setup's share code.
+Omit `preset`. Include a PC in the Setup to try the guided demo.

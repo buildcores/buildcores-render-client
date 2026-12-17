@@ -7,6 +7,10 @@
   "source": {
     "kind": "pc"
   },
+  "setupSample": {
+    "shareCode": "ABIJEty9I",
+    "label": "3D Setup Builder Sample"
+  },
   "preset": {
     "parts": {
       "CPU": ["uu9k42l5w"],
@@ -32,6 +36,7 @@
   },
   "catalogQueries": {
     "GPU": "RTX 5070",
-    "CaseFan": "SL-Infinity"
+    "CaseFan": "SL-Infinity",
+    "Keyboard": "Huntsman V3 Pro TKL"
   }
 }
