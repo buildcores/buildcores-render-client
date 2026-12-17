@@ -169,7 +169,13 @@ async function syncLighting() {
   }
 }
 
+function revealPreview() {
+  // Browsers can suspend the offscreen iframe's camera animation while the SDK waits for it.
+  document.querySelector(".preview").scrollIntoView({ block: "nearest" });
+}
+
 async function changeView(input) {
+  revealPreview();
   await call("setView", input, () => editor.setView(input));
   if (input.mode === sdk.ViewerViewMode.BUILD) {
     await search("part");
@@ -561,6 +567,7 @@ async function openSample(config, sample) {
     $("compatibility").hidden = true;
     $("revision").hidden = true;
     showSample(config, sample);
+    revealPreview();
     if (!samples.has(sample)) {
       const frame = sample === SETUP ? $("setup-renderer") : $("renderer");
       samples.set(sample, await connectSample(config, sample, frame));
