@@ -27,7 +27,7 @@ See the [Browser quickstart](./quickstart.md) for a working page structure.
 | `getState()`                                                                     | Read the current configuration, selected parts, and save status    |
 | `pc.load({ parts, interactiveConfig })`                                          | Load a PC from public BuildCores IDs; visual settings are optional |
 | `pc.export()`, `pc.restore(snapshot)`                                            | Export or restore a PC snapshot; store the JSON unchanged          |
-| `searchParts({ category, query })`                                               | Search the public parts catalog                                    |
+| `searchParts({ category, query, replaceInstanceId? })`                           | Search the catalog. See [PC Compatibility Engine (Beta)](./compatibility.md)                      |
 | `parts.add`, `parts.replace`, `parts.remove`                                     | Edit installed PC parts                                            |
 | `cooling.get`, `cooling.place`, `cooling.move`, `cooling.flip`, `cooling.remove` | Discover fan/radiator slots and edit placements                    |
 | `rgb.set`                                                                        | Change global or per-part lighting                                 |
@@ -47,7 +47,7 @@ updates.
 
 | Identifier               | Use                                                    |
 | ------------------------ | ------------------------------------------------------ |
-| `buildcoresId`           | PC presets, Setup products, and your SKU mapping       |
+| `buildcoresId`           | PC presets, whole-build checks, Setup products, and SKU mapping       |
 | Catalog `id` as `partId` | PC add/replace commands; returned by `searchParts`     |
 | `instanceId`             | An installed part occurrence; returned by `getState()` |
 | `buildId`                | The PC being edited, including a PC inside a Setup     |

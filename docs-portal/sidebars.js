@@ -11,6 +11,7 @@ const sidebars = {
       items: [
         { type: "doc", id: "sdk/get-started", label: "Get started" },
         { type: "doc", id: "sdk/quickstart", label: "Browser quickstart" },
+        { type: "doc", id: "sdk/compatibility", label: "PC Compatibility Engine (Beta)" },
         { type: "doc", id: "sdk/setup-builder", label: "Setup Builder (Beta)" },
         { type: "doc", id: "sdk/sample", label: "3D PC Builder Sample" },
         { type: "doc", id: "sdk/authentication", label: "Backend authentication" },
