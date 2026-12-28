@@ -5,7 +5,7 @@ const sidebars = {
   docs: [
     {
       type: "category",
-      label: "SDK v1.0",
+      label: "SDK v1.1",
       collapsed: false,
       link: { type: "doc", id: "sdk/overview" },
       items: [
@@ -16,7 +16,8 @@ const sidebars = {
         { type: "doc", id: "sdk/sample", label: "3D PC Builder Sample" },
         { type: "doc", id: "sdk/authentication", label: "Backend authentication" },
         { type: "doc", id: "sdk/client-reference", label: "SDK reference" },
-        { type: "doc", id: "sdk/catalog", label: "Catalog mapping" }
+        { type: "doc", id: "sdk/catalog", label: "Catalog mapping" },
+        { type: "doc", id: "sdk/changelog", label: "Changelog" }
       ]
     },
     {

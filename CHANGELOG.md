@@ -1,22 +1,29 @@
 # Changelog
 
-All notable changes to `@buildcores/render-client` will be documented in this file.
+## Iframe SDK
 
-## [1.7.0] - 2026-03-05
+See the [iframe SDK changelog](./docs/sdk/changelog.md) for **v1.1**, including
+the PC Compatibility Engine (Beta), and the original v1.0 browser editor.
 
-### Added
+## Cloud SDK Beta
+
+The following releases apply to the `@buildcores/render-client` React package.
+
+### [1.7.0] - 2026-03-05
+
+#### Added
 
 - Added session-based API authentication via `apiConfig.authMode = "session"` and `apiConfig.getRenderSessionToken`, with automatic token reuse and refresh-on-401 behavior.
 - Added render environment controls across the SDK request types and component props: `scene`, `showBackground`, `winterMode`, and `springMode`.
 - Added `screenshot_url` to render job status responses.
 - Exported additional SDK types including `RenderScene`, `RenderJobCreateResponse`, and `RenderJobStatusResponse`.
 
-### Changed
+#### Changed
 
 - Updated `BuildRender` and `useSpriteRender` to pass environment and composition options consistently for both parts-based and share-code rendering flows.
 - Updated `createRenderByShareCodeJob`, async render job creation, and experimental render endpoints to forward the new environment options.
 - Expanded the docs and Vite example app to demonstrate session auth and the new scene/background/season controls.
 
-### Deprecated
+#### Deprecated
 
 - Legacy browser API key auth remains supported for compatibility, but session auth is now the recommended integration mode.

@@ -68,14 +68,18 @@ are opt-in with `includeSpecs: true`.
 
 ## Unmatched products and missing models
 
-`pc.load()` accepts mapped BuildCores IDs, not EANs or shop SKUs. An unknown ID
-rejects the load; it is not automatically replaced with a default product.
-Resolve `not_found` and `ambiguous` results before loading that selection. Your
-shop can keep its normal configurator available while the 3D view is unavailable.
+**No catalog match.** The `parts` field in `editor.pc.load()` requires public
+BuildCores IDs. An unknown ID rejects the load. For a retailer SKU without a
+match, add one `{ category, sku, name }` entry per unit to `unmatchedParts`.
+Show these items as unchecked in your list. They stay out of the 3D scene and
+the [compatibility check](./compatibility.md#check-a-proposed-build).
 
-A catalog match does not guarantee a product-specific 3D model. Check
-`has3dModel` and preview the selected products. For missing models or mappings,
-share your product list with BuildCores to confirm coverage.
+**Catalog match without a 3D model.** Check `has3dModel` before loading a
+product. In `editor.pc.load()`, you can pass `placeholders: { GPU: [true, false] }`
+to request a placeholder for the first of two graphics cards. To change one
+after loading, use `editor.parts.setPlaceholder({ instanceId, placeholder: true })`.
+An enabled product model takes priority. A placeholder may be a label only.
+Always use the selected product's ID for compatibility and checkout.
 
 ## Load the viewer
 

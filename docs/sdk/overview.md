@@ -1,5 +1,5 @@
 ---
-title: BuildCores 1.0 SDK
+title: BuildCores SDK v1.1
 description: Accurate 3D PC models, maintained hardware specs, and fast browser rendering for your website.
 slug: /
 hide_table_of_contents: true
@@ -8,11 +8,13 @@ hide_table_of_contents: true
 import Link from "@docusaurus/Link";
 import SdkBenefits from "@site/src/components/SdkBenefits";
 
-# BuildCores 1.0 SDK
+# BuildCores SDK v1.1
 
-Bring a best in class experience for PC and Setup Builders to your own website or app.
-Integrate BuildCores product data, advanced 3D rendering capabilities, and extensive
-customization options to best suit your brand.
+Embed a 3D PC or setup builder on your site. Use the built-in controls or
+connect your own storefront to the viewer.
+
+[New in v1.1](./changelog.md) — The PC Compatibility Engine (Beta) filters
+part searches and helps shoppers understand why components conflict.
 
 <Link className="button button--primary" to="/sdk/get-started/">Get started</Link>
 

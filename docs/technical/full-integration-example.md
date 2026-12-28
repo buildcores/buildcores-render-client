@@ -8,7 +8,7 @@ sidebar_position: 5
 
 :::note Cloud SDK Beta
 This is the existing cloud-rendered API and `@buildcores/render-client` reference.
-For the browser iframe editor, use [SDK v1.0](../sdk/overview.md).
+For the browser editor, see the [iframe SDK](../sdk/overview.md).
 :::
 
 ## 6.1. Backend Token Endpoint (Node.js / Express)

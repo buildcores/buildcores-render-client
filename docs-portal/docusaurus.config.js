@@ -2,6 +2,7 @@
 
 const lightCodeTheme = require("prism-react-renderer").themes.github;
 const darkCodeTheme = require("prism-react-renderer").themes.dracula;
+const baseUrl = "/buildcores-render-client/";
 const interestFormUrl =
   "https://docs.google.com/forms/d/e/1FAIpQLSdkPPvBD9CqDb5k-UOOJXRdNXTQ59r6coclQDn6dUMh7RW09A/viewform?usp=header";
 
@@ -12,7 +13,7 @@ const config = {
   favicon: "img/logo.png",
 
   url: "https://buildcores.github.io",
-  baseUrl: "/buildcores-render-client/",
+  baseUrl,
   organizationName: "buildcores",
   projectName: "buildcores-render-client",
   trailingSlash: true,
@@ -69,7 +70,7 @@ const config = {
     ({
       announcementBar: {
         id: "sdk-pricing-and-access",
-        content: `BuildCores 3D SDK 1.0 is available now. <a href="${interestFormUrl}" target="_blank" rel="noopener noreferrer">Contact us for pricing and access</a>.`,
+        content: `<a href="${baseUrl}sdk/changelog/">SDK v1.1</a> adds PC compatibility checks (Beta). <a href="${interestFormUrl}" target="_blank" rel="noopener noreferrer">Contact us for pricing and access</a>.`,
         backgroundColor: "var(--ifm-color-primary-darkest)",
         textColor: "#ffffff",
         isCloseable: false
@@ -84,7 +85,7 @@ const config = {
           {
             to: "/",
             position: "left",
-            label: "SDK v1.0"
+            label: "SDK v1.1"
           },
           {
             to: "/product-whitepaper/",
@@ -126,6 +127,10 @@ const config = {
               {
                 label: "Get started",
                 to: "/sdk/get-started/"
+              },
+              {
+                label: "Iframe SDK changelog",
+                to: "/sdk/changelog/"
               },
               {
                 label: "Cloud SDK Beta",
