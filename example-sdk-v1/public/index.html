@@ -66,13 +66,24 @@
               <h2>Compatibility Status</h2>
               <div id="check-result" role="status" data-status="pending">Opening viewer…</div>
             </div>
-            <ul id="unchecked-parts" hidden></ul>
-            <ul id="check-reasons"></ul>
+            <ul id="check-reasons" class="findings" aria-label="Compatibility alerts"></ul>
+            <p id="check-coverage" hidden></p>
+            <ul id="unchecked-parts" aria-label="Unchecked products" hidden></ul>
             <button id="check-retry" hidden>Retry check</button>
-            <details id="compat-details" hidden>
-              <summary>Compatibility Details</summary>
-              <ul id="installed-parts"></ul>
-            </details>
+            <div id="compat-checks" hidden>
+              <h3>Core checks</h3>
+              <p class="hint">CPU socket, motherboard fit, memory limits, component clearance and power.</p>
+              <ul id="core-findings" class="findings" aria-label="Core findings"></ul>
+              <details id="compat-advanced">
+                <summary>Advanced checks <span id="advanced-count"></span></summary>
+                <ul id="advanced-findings" class="findings" aria-label="Additional advanced findings"></ul>
+                <p class="hint" id="advanced-empty">No additional findings for the selected parts.</p>
+              </details>
+              <details id="compat-details">
+                <summary>Compatibility Details</summary>
+                <ul id="installed-parts" aria-label="Results by product"></ul>
+              </details>
+            </div>
           </section>
           <fieldset id="controls" disabled>
             <details id="pc-parts" class="feature" name="features" open>
