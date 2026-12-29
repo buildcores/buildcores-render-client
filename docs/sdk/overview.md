@@ -14,9 +14,10 @@ Embed a 3D PC or setup builder on your site. Use the built-in controls or
 connect your own storefront to the viewer.
 
 [New in v1.1](./changelog.md) — The PC Compatibility Engine (Beta) filters
-part searches and explains conflicts. Whole-build checks use the same 12 Core
-rules as the BuildCores app by default. [Opt in to all 34 rules](./compatibility.md#core-and-advanced-checks)
-on any request.
+part searches and explains conflicts. Whole-build checks run 12 Core rules by
+default. [Enable all 34 rules](./changelog.md#core-and-advanced-checks)
+to include Advanced checks for BIOS support, cooling and wiring. The release notes also cover
+[cloud rendering improvements](./changelog.md#cloud-rendering-visuals-and-performance).
 
 <Link className="button button--primary" to="/sdk/get-started/">Get started</Link>
 
