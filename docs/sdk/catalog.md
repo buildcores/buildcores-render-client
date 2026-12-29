@@ -92,8 +92,9 @@ await editor.pc.load({
 });
 ```
 
-Use category names and arrays of public IDs. Individual part edits use the
-catalog `id` returned by `searchParts`; see
-[Use the right identifier](./client-reference.md#use-the-right-identifier).
+Use category names and arrays of public IDs. For individual part edits, use the
+[catalog `id` returned by `searchParts`](./client-reference.md#use-the-right-identifier).
 
-With those same public BuildCores IDs, your backend can [check a proposed build for conflicts](./compatibility.md#check-a-proposed-build).
+Your backend can use the same public BuildCores IDs to [check a proposed build](./compatibility.md#check-a-proposed-build).
+The default check covers 12 Core rules. Add `"includeAdvanced": true` to the
+compatibility request body for all 34 rules.

@@ -52,7 +52,7 @@ experiences.
 - Uses the same browser rendering family that powers interactive 3D on BuildCores.com.
 - Embeds a hosted iframe with built-in controls or a framework-independent browser SDK for your own UI.
 - Supports stateless PC presets and saved PC editors with server autosave.
-- The [PC Compatibility Engine (Beta)](./sdk/compatibility.md) filters part searches and checks proposed builds for conflicts.
+- The [PC Compatibility Engine (Beta)](./sdk/compatibility.md) filters part searches. It checks proposed builds against 12 Core rules by default, with the option to run all 34 rules.
 - [Setup Builder (Beta)](./sdk/setup-builder.md) adds saved workspaces with PCs and desk products.
 - Exposes supported parts, RGB, cooling, model configuration, Setup products, and render preferences.
 - Uses short-lived grants signed by your backend; no private API key belongs in the browser.

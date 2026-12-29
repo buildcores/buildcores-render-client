@@ -14,7 +14,7 @@ It uses plain JavaScript and Node 22+, with no React or package installation.
 
 ## Run it
 
-From the repository root:
+Run these commands from the repository root.
 
 ```bash
 cd example-sdk-v1
@@ -41,11 +41,13 @@ See the sample's `README.md` for configuration.
 
 ## Read the compatibility results
 
-**Compatibility Status** updates when the installed PC parts change. One request covers [Core and Advanced checks](./compatibility.md#core-and-advanced-checks).
+**Compatibility Status** updates when the PC opens and whenever installed parts change. **Include advanced checks** starts unchecked, so the sample runs only the 12 Core rules.
 
-- **Core checks** are visible by default. Conflicts appear first with their messages and the affected products, even when an Advanced check found the problem. Failed advisory checks stay visible as warnings.
-- The **Advanced checks** count includes only Advanced warnings and notes with `visibleByDefault: false`. **Compatibility Details** groups findings by installed product. Opening either section makes no request.
-- **Needs review** flags warnings, including checks that lack enough information to confirm a match. If a check is waiting for parts, the panel also lists the missing categories. Unchecked placeholders appear separately.
+1. Select **Include advanced checks** to request [all 34 rules](./compatibility.md#core-and-advanced-checks) with `"includeAdvanced": true`. The panel shows every conflict first, with the affected products, followed by all warnings and notes from both tiers.
+2. Open **Compatibility Details** to view the same findings by product. Opening or closing it makes no request.
+3. Clear the checkbox to send a new request with `"includeAdvanced": false`. The result contains no Advanced findings. Part search filters stay the same throughout.
+
+The verdict and coverage reflect the selected rules. **Needs review** flags warnings, including failed RAM capacity or slot checks. The panel lists missing categories alongside any conflicts and shows unchecked placeholders separately.
 
 ## What is included
 
@@ -54,6 +56,6 @@ See the sample's `README.md` for configuration.
 - Working `/api/editor/open` and `/api/editor/renew` endpoints.
 - A **Run feature demo** button and collapsible SDK activity log.
 
-The sample uses shorter endpoint paths than the [Browser quickstart](./quickstart.md);
-the request and response contracts are the same. Replace the in-memory guest
+The sample uses shorter endpoint paths than the [Browser quickstart](./quickstart.md).
+The request and response contracts are the same. Replace the in-memory guest
 sessions with your shop's session store when integrating it.

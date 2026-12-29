@@ -14,12 +14,16 @@ export const compatibilityCategories = [
 // The editor identifies installed catalog rows by ID. The compatibility API expects public IDs and one row per purchase.
 export async function checkInstalledParts({
   installed,
+  includeAdvanced,
   catalogOrigin,
   renderOrigin,
   environment,
   apiKey,
   fetchApi = fetch
 }) {
+  if (includeAdvanced !== undefined && typeof includeAdvanced !== "boolean") {
+    return { status: 400, body: { error: "includeAdvanced must be a boolean." } };
+  }
   if (
     !Array.isArray(installed) ||
     !installed.length ||
@@ -68,7 +72,7 @@ export async function checkInstalledParts({
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     redirect: "error",
-    body: JSON.stringify({ environment, parts })
+    body: JSON.stringify({ environment, parts, includeAdvanced })
   });
   if (response.ok) return { status: 200, body: { ...(await response.json()), inputPartIds } };
   if (response.status === 429) return { status: 429, body: { error: "Too many checks. Try again shortly." } };

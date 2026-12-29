@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { createServer } from "node:http";
+import { json } from "node:stream/consumers";
 import { test } from "node:test";
 import { createRetailerServer, provisionRetailer } from "./merchant.mjs";
 
@@ -68,12 +70,66 @@ test("a disabled Setup stays disabled and the PC sample still starts", async () 
   ]);
 });
 
-async function start(t, registration) {
-  const server = createRetailerServer({ config, embed, setupEmbed: registration, apiKey: "fixture", keyId: "test" });
+async function listen(t, server) {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
-  const origin = "http://127.0.0.1:" + server.address().port;
+  return "http://127.0.0.1:" + server.address().port;
+}
+
+test("the compatibility route validates includeAdvanced before lookup and forwards each boolean unchanged", async (t) => {
+  const partId = "111111111111111111111111";
+  const installed = [{ partId, count: 1 }];
+  const requests = [];
+  const upstream = createServer(async (request, response) => {
+    const path = new URL(request.url, config.renderApiOrigin).pathname;
+    if (request.method === "GET") {
+      requests.push(path);
+      const data = [{ community_id: partId, part_category: "CPU", buildcores_id: "cpu" }];
+      response.end(JSON.stringify({ result: { data } }));
+      return;
+    }
+    requests.push([request.method, path, await json(request)]);
+    response.end(JSON.stringify({ status: "evaluated" }));
+  });
+  const origin = await listen(t, upstream);
+  const merchant = createRetailerServer({
+    config: { ...config, catalogApiOrigin: origin, renderApiOrigin: origin },
+    embed,
+    apiKey: "fixture",
+    keyId: "test"
+  });
+  const shop = await listen(t, merchant);
+  function check(body) {
+    return fetch(shop + "/api/compatibility", {
+      method: "POST",
+      headers: { origin: config.merchantOrigin, "content-type": "application/json" },
+      body: JSON.stringify({ installed, ...body })
+    });
+  }
+
+  for (const includeAdvanced of ["true", "false", 0, 1, null, [], {}]) {
+    const response = await check({ includeAdvanced });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /includeAdvanced/);
+  }
+  assert.deepEqual(requests, []);
+
+  for (const flag of [{}, { includeAdvanced: false }, { includeAdvanced: true }]) {
+    const response = await check(flag);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { status: "evaluated", inputPartIds: [partId] });
+    const parts = [{ category: "CPU", buildcoresId: "cpu" }];
+    assert.deepEqual(requests.splice(0), [
+      "/trpc/parts.getPartsByDbIds",
+      ["POST", "/part-details/compatibility", { environment: "staging", parts, ...flag }]
+    ]);
+  }
+});
+
+async function start(t, registration) {
+  const server = createRetailerServer({ config, embed, setupEmbed: registration, apiKey: "fixture", keyId: "test" });
+  const origin = await listen(t, server);
   let cookie;
   return async (path, body, useCookie = true) => {
     const headers = { origin: config.merchantOrigin, "content-type": "application/json" };

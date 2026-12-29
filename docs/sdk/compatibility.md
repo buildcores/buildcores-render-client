@@ -5,7 +5,7 @@ description: Find parts that fit the active PC and explain conflicts in a propos
 
 # PC Compatibility Engine (Beta)
 
-Use the part browser when a shopper is choosing a component. Use a whole-build check when your backend already has a parts list and needs to explain a conflict.
+Use the part browser to help shoppers choose a component. Whole-build checks run the same 12 Core rules as the BuildCores app by default. Your backend can [opt in to all 34 rules](#core-and-advanced-checks).
 
 ## Find parts for the active PC
 
@@ -54,64 +54,85 @@ Leave monitors and accessories out of the compatibility request. Keep them in th
 
 Send 1–64 entries in the same order as your parts list. Include one entry for each kit or pack purchased. For example, buying two identical RAM kits means sending the same entry twice. Supported categories are `CPU`, `Motherboard`, `RAM`, `GPU`, `CPUCooler`, `PCCase`, `PSU`, `Storage`, and `CaseFan`.
 
+### Core and Advanced checks
+
+`includeAdvanced` is an optional JSON boolean alongside `environment` and `parts`. It applies only to the current request. The built-in picker and `editor.searchParts()` keep the same filters.
+
+| `includeAdvanced`  | Rules evaluated                                                     |
+| ------------------ | ------------------------------------------------------------------- |
+| Omitted or `false` | Only the 12 Core rules. The response contains no Advanced findings. |
+| `true`             | All 34 rules (12 Core and 22 Advanced).                             |
+
+**Nine Core rules can report conflicts.**
+
+- The CPU socket must match the motherboard, and the motherboard must fit the case.
+- The motherboard must support the RAM generation and module form factor.
+- The GPU, CPU cooler and PSU must fit the case. The case must also support the PSU mounting form factor.
+- The PSU must cover the estimated power draw.
+
+**The other three Core rules are RAM advisories.** They check available slots and the CPU and motherboard memory limits. For example, choosing four modules for a two-slot board triggers a warning. That warning alone never makes the build incompatible.
+
+**The 22 Advanced rules** cover additional details such as BIOS support, cooler mounting, CPU memory support, PCIe lanes, power connectors and shared storage ports. They can change the verdict. For example, if a shopper selects only a DDR5-only CPU and DDR4 RAM, Core checks wait for a motherboard to check RAM generation. With Advanced checks enabled, the CPU and RAM already conflict.
+
+### Send a request
+
+This example checks the CPU and motherboard from the [sample](./sample.md) with Core checks only.
+
 ```js
 // Node.js on your backend. Use a staging key with the staging environment.
-async function checkBuild(parts) {
+async function checkBuild(parts, includeAdvanced = false) {
   const response = await fetch("https://www.renderapi.buildcores.com/part-details/compatibility", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${process.env.BUILDCORES_API_KEY}`,
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ environment: "staging", parts })
+    body: JSON.stringify({ environment: "staging", parts, includeAdvanced })
   });
   if (!response.ok) throw new Error(`Build check failed (HTTP ${response.status})`);
   return response.json();
 }
 
 const parts = [
-  { category: "CPU", buildcoresId: "YOUR_CPU_BUILDCORES_ID" },
-  { category: "Motherboard", buildcoresId: "YOUR_MOTHERBOARD_BUILDCORES_ID" }
+  { category: "CPU", buildcoresId: "uu9k42l5w" },
+  { category: "Motherboard", buildcoresId: "e2ypscb7u" }
 ];
 const result = await checkBuild(parts);
 ```
 
-### Core and Advanced checks
+**If your integration relies on all 34 rules, send `"includeAdvanced": true` on every request.** Calling `await checkBuild(parts, true)` sends this JSON body.
 
-One request runs all applicable checks. The request and existing response fields are unchanged. Each item in `summary.findings[]` in an `evaluated` response has two additional fields.
-
-- `tier` identifies the check as `"core"` or `"advanced"`.
-- `visibleByDefault` is `true` for every Core finding, every error and every failed check, including failed advisory checks. It is `false` for other Advanced warnings and notes.
-
-**Core** covers the following checks.
-
-- **CPU and motherboard** — CPU socket match and motherboard fit in the case.
-- **Memory** — the motherboard's supported RAM generation, module form factor, available slot count, and total capacity against both CPU and motherboard limits.
-- **Dimensions and mounting** — GPU, CPU cooler and PSU dimensions, plus the PSU mounting form factor.
-- **Power** — estimated build power against the PSU's capacity.
-
-All other checks are **Advanced**. A finding's `severity` determines how to explain it to the shopper.
-
-| `severity`   | How to present the finding                                                                                                       |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `error`      | Show the conflict, its `message` and the affected products above both disclosures, regardless of tier.                           |
-| `disclaimer` | Show a warning. A failed advisory check still has warning severity. An unknown result means the check could not confirm a match. |
-| `note`       | Show the information as a note even when the API marks it visible by default.                                                    |
-
-The [sample](./sample.md) collapses a finding only when all three conditions below hold. Older responses with missing fields and findings with unfamiliar tiers stay visible.
-
-```js
-function isAdditionalFinding({ tier, visibleByDefault, severity }) {
-  if (tier !== "advanced" || visibleByDefault !== false) return false;
-  return severity === "disclaimer" || severity === "note";
+```json
+{
+  "environment": "staging",
+  "parts": [
+    { "category": "CPU", "buildcoresId": "uu9k42l5w" },
+    { "category": "Motherboard", "buildcoresId": "e2ypscb7u" }
+  ],
+  "includeAdvanced": true
 }
 ```
 
-Count only the additional warnings and notes inside **Advanced checks**. Expanding the section uses the same response. When grouping repeated findings, include `tier`, `visibleByDefault` and `severity` along with the `code` and `message` so that a visible finding stays visible.
+### Present findings
+
+For an `evaluated` response, use each finding's `severity` to explain it to the shopper.
+
+| `severity`   | How to present the finding                                                     |
+| ------------ | ------------------------------------------------------------------------------ |
+| `error`      | Show every conflict first, with its `message` and the affected products.       |
+| `disclaimer` | Show a warning. An advisory check failed or a check could not confirm a match. |
+| `note`       | Show an informational note.                                                    |
+
+In both modes, each item in `summary.findings[]` includes two display fields.
+
+- `tier` identifies the rule as `"core"` or `"advanced"`.
+- `visibleByDefault` is a display hint. It is `true` for every Core finding, every error and every failed check, including failed advisories. It is `false` for other Advanced warnings and notes.
+
+The [sample](./sample.md#read-the-compatibility-results) shows all findings from both tiers when **Include advanced checks** is on, even when `visibleByDefault` is `false`.
 
 ### Explain a socket conflict
 
-An AM4 CPU paired with an AM5 motherboard produces `status: "evaluated"` and an `overallStatus` of `INCOMPATIBLE`. The socket finding has `tier: "core"`, `severity: "error"` and `visibleByDefault: true`.
+Pairing an AM4 CPU with an AM5 motherboard returns `status: "evaluated"` with `summary.overallStatus` set to `INCOMPATIBLE` in either scope. The socket finding has `tier: "core"`, `severity: "error"` and `visibleByDefault: true`.
 
 > The selected CPU and motherboard use different sockets.
 
@@ -129,9 +150,11 @@ if (result.status === "evaluated") {
 
 ### Read the verdict and coverage together
 
-`summary.overallStatus` covers both tiers. `INCOMPATIBLE` means a conflict was found. For `COMPATIBLE_WITH_DISCLAIMERS`, show **Needs review** even when all the warnings are collapsed. `COMPATIBLE` means the evaluated checks passed.
+Only the rules selected for this request contribute to `summary.overallStatus`, `summary.findings`, `summary.coverageStatus` and `summary.missingCategories`. A PC that passes Core checks can still have Advanced findings when you opt in.
 
-When `summary.coverageStatus` is `awaitingSelection`, use `summary.missingCategories` to show which parts are still needed. A partial build can already contain a definite conflict. Keep the conflict and the incomplete coverage visible together. A status of `complete` means no checks are waiting for more parts. Individual checks may still have warnings about missing specifications.
+`INCOMPATIBLE` means a conflict was found. For `COMPATIBLE_WITH_DISCLAIMERS`, show **Needs review**. `COMPATIBLE` means the evaluated checks passed.
+
+When `summary.coverageStatus` is `awaitingSelection`, use `summary.missingCategories` to show which parts are still needed alongside any conflicts. A status of `complete` means no selected rule is waiting for more parts. Individual checks may still have warnings about missing specifications.
 
 ### Handle an unresolved part
 
