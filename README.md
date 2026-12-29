@@ -8,11 +8,15 @@ client. The **iframe SDK** uses a separate hosted browser module.
 ## Iframe SDK v1.1
 
 The [PC Compatibility Engine (Beta)](./docs/sdk/compatibility.md) filters part
-searches for the current PC and lets your backend check a whole parts list.
+searches for the current PC. By default, `POST /part-details/compatibility`
+runs the same 12 Core rules as the BuildCores app. To keep all 34 checks,
+send [`"includeAdvanced": true`](./docs/sdk/compatibility.md#core-and-advanced-checks)
+in each request body. This leaves search filters unchanged.
 
-Run the [3D PC Builder Sample](./example-sdk-v1/README.md) to try compatibility
-checks, custom 3D controls, and Setup Builder. It uses plain JavaScript and a
-Node backend with guest sessions and token renewal. No frontend installation
+In the [3D PC Builder Sample](./example-sdk-v1/README.md), **Include advanced checks**
+starts unchecked. Select it to recheck the PC with all 34 rules. You can also
+try custom 3D controls and Setup Builder. The sample uses plain JavaScript and
+a Node backend with guest sessions and token renewal. No frontend installation
 is required.
 
 ## Run the documentation locally

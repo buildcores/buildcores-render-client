@@ -208,10 +208,11 @@ export function createRetailerServer({ config, embed, setupEmbed, apiKey, keyId,
         return;
       }
       if (path === "/api/compatibility") {
-        const { installed } = await readJson(request, 16 * 1024);
+        const { installed, includeAdvanced } = await readJson(request, 16 * 1024);
         try {
           const result = await checkInstalledParts({
             installed,
+            includeAdvanced,
             catalogOrigin,
             renderOrigin: viewerOrigin,
             environment: config.environment,

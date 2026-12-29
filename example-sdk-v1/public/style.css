@@ -483,14 +483,17 @@ footer a:hover {
 #check-retry {
   margin-bottom: 10px;
 }
-#compat-checks h3 {
-  margin: 0;
-  border-top: 1px solid var(--border);
-  padding-top: 10px;
+.compat-card .check {
+  cursor: pointer;
+  color: inherit;
   font-size: 13px;
+  font-weight: 600;
 }
-#compat-checks .hint {
-  margin: 2px 0 12px;
+#include-advanced {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: inherit;
 }
 #compat-checks summary {
   padding: 12px 0;
@@ -501,13 +504,6 @@ footer a:hover {
 #compat-checks summary:hover,
 #compat-checks details[open] > summary {
   color: var(--accent);
-}
-#advanced-count {
-  display: inline-block;
-  margin-inline-start: 4px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
 }
 #installed-parts li {
   display: grid;

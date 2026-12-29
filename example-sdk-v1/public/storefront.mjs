@@ -432,8 +432,8 @@ function groupFindings({ summary, instances, inputPartIds }) {
   // A kit can yield the same finding for several sticks. Keep every affected product in the explanation.
   const grouped = new Map();
   for (const finding of summary.findings) {
-    const { code, message, severity, tier, visibleByDefault } = finding;
-    const key = JSON.stringify([code, message, severity, tier, visibleByDefault]);
+    const { code, message, severity, tier } = finding;
+    const key = JSON.stringify([code, message, severity, tier]);
     if (!grouped.has(key)) grouped.set(key, { ...finding, partIds: new Set() });
     const { partIds } = grouped.get(key);
     for (const id of finding.affectedInstanceIds ?? []) partIds.add(partByInstance.get(id));
@@ -482,35 +482,17 @@ function findingItem(finding, labels) {
   return item;
 }
 
-function isAdditionalFinding({ tier, visibleByDefault, severity }) {
-  if (tier !== ADVANCED || visibleByDefault !== false) return false;
-  return severity === DISCLAIMER || severity === NOTE;
-}
-
 function renderFindings(findings, labels) {
   const conflicts = [];
   const alerts = [];
-  const core = [];
-  const advanced = [];
-  let warnings = 0;
+  // The API selects the rules. Show every returned finding, including older responses without tier metadata.
   for (const finding of findings) {
     const item = findingItem(finding, labels);
     if (finding.severity === ERROR) conflicts.push(item);
-    else if (finding.tier === CORE) core.push(item);
-    else if (isAdditionalFinding(finding)) {
-      advanced.push(item);
-      if (finding.severity === DISCLAIMER) warnings++;
-    } else alerts.push(item);
+    else alerts.push(item);
   }
-  $("check-reasons").replaceChildren(...conflicts, ...alerts);
-  $("core-findings").replaceChildren(...core);
-  $("advanced-findings").replaceChildren(...advanced);
-  const notes = advanced.length - warnings;
-  const counts = [];
-  if (warnings) counts.push(`${warnings} warning${warnings === 1 ? "" : "s"}`);
-  if (notes) counts.push(`${notes} note${notes === 1 ? "" : "s"}`);
-  $("advanced-count").textContent = counts.join(" · ") || "0 more findings";
-  $("advanced-empty").hidden = advanced.length > 0;
+  $("check-reasons").replaceChildren(...conflicts);
+  $("check-findings").replaceChildren(...alerts);
 }
 
 function renderCompatibility(response, products) {
@@ -567,15 +549,18 @@ async function checkCompatibility(force = false) {
   $("unchecked-parts").replaceChildren(...unchecked);
   $("unchecked-parts").hidden = !unchecked.length;
   const installed = [...products.values()].map(({ partId, count }) => ({ partId, count }));
-  const key = JSON.stringify([build?.id, installed]);
+  const includeAdvanced = $("include-advanced").checked;
+  const key = JSON.stringify([build?.id, installed, includeAdvanced]);
   if (!force && checkedSelection?.key === key) return;
 
-  // Both command replies and onChange report accepted edits. Only the newest selection may publish a verdict.
+  // Deduplicate command replies and onChange. Object identity also rejects late results after toggling back.
   const selection = { key };
   checkedSelection = selection;
   const result = $("check-result");
   const reasons = $("check-reasons");
+  $("include-advanced").disabled = !installed.length;
   reasons.replaceChildren();
+  $("check-findings").replaceChildren();
   $("installed-parts").replaceChildren();
   $("check-coverage").hidden = true;
   $("compat-checks").hidden = true;
@@ -587,7 +572,7 @@ async function checkCompatibility(force = false) {
   }
   result.textContent = "Checking…";
   try {
-    const response = await api("/api/compatibility", { installed });
+    const response = await api("/api/compatibility", { installed, includeAdvanced });
     if (checkedSelection !== selection) return;
     if (response.status === "unresolved") {
       result.textContent = "Unable to check";
@@ -681,7 +666,7 @@ async function openSample(config, sample) {
     $("configuration").value = "";
     $("setup-catalog").replaceChildren();
     $("replacement-search").checked = false;
-    $("compat-advanced").open = false;
+    $("include-advanced").checked = false;
     $("compat-details").open = false;
     $("activity").replaceChildren();
     update(next);
@@ -716,6 +701,7 @@ async function start() {
   const config = await response.json();
   catalogQueries = config.catalogQueries;
   compatibilityCategories = config.compatibilityCategories;
+  $("include-advanced").addEventListener("change", () => void checkCompatibility());
   $("check-retry").addEventListener("click", () => void checkCompatibility(true));
   sdk = await import(`${config.viewerOrigin}/embed-assets/customer-sdk.js`);
   $("samples").hidden = !config.hasSetupSample;

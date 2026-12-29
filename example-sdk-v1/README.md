@@ -127,17 +127,22 @@ saved-PC/Setup example.
 
 ## PC Compatibility Engine (Beta)
 
-The sample checks only the nine [supported PC categories](../docs/sdk/compatibility.md#check-a-proposed-build). Monitors and accessories stay in the viewer and are excluded from compatibility requests and results. Unmatched retailer SKUs and placeholders outside the supported categories appear separately as unchecked.
+**Include advanced checks** starts unchecked. The sample runs the same 12 Core rules as the BuildCores app. Nine can report conflicts. The other three warn about RAM capacity or slot limits.
 
-The panel makes one `POST /api/compatibility` request when the PC opens and after an add, replacement or removal. Changing lighting, moving the camera or expanding either section reuses the current result.
+With at least one supported PC part installed, the storefront calls `POST /api/compatibility` when the PC opens, when parts change and whenever you change the checkbox.
 
-- **Core checks** are visible by default. The storefront reads `tier` and `visibleByDefault` from each `summary.findings[]` item. Missing fields and unfamiliar tiers keep a finding visible.
-- Conflicts from either tier appear first with the affected product names. Failed advisory checks stay visible as warnings. Only errors indicate incompatibility.
-- **Advanced checks** counts and collapses only Advanced warnings and notes with `visibleByDefault: false`. **Compatibility Details** shows findings by product, counting RAM purchases by kit.
-- **Needs review** flags disclaimers even when the warning is collapsed. The panel shows incomplete coverage alongside any conflicts and lists missing parts when available.
+- Select **Include advanced checks** to run all 34 rules. The panel shows every conflict first with the affected products, then all warnings and notes, including Advanced findings.
+- Clear the checkbox to request only Core checks again. The response has no Advanced findings. The verdict, coverage and missing categories reflect the selected rules.
+- Open **Compatibility Details** to see the current findings by product. This makes no request. Lighting and camera changes also reuse the result.
 
-See [Core and Advanced checks](../docs/sdk/compatibility.md#core-and-advanced-checks) for the checks in each tier and the response fields.
+**Needs review** flags warnings. The panel shows incomplete coverage alongside any conflicts and lists missing parts when available.
 
-The storefront takes installed catalog IDs from the SDK’s editor state. The merchant server looks up those IDs through the public BuildCores catalog, converts rendered RAM sticks into purchased kits, and calls `POST /part-details/compatibility` with its server-side Render API key. For a local BuildCores API, set `catalogApiOrigin` in the server configuration. It defaults to `https://api.buildcores.com`.
+Only the nine [supported PC categories](../docs/sdk/compatibility.md#check-a-proposed-build) participate. Monitors and accessories stay in the viewer. Unmatched retailer SKUs and placeholders outside the supported categories appear separately as unchecked.
 
-The Parts search uses the current PC. Select **Find replacements for this part** to exclude the selected installed instance when shopping for its replacement.
+The merchant server maps installed catalog IDs to public BuildCores IDs and counts RAM sticks by purchased kit. It forwards the checkbox value as `includeAdvanced` to `POST /part-details/compatibility` using its server-side Render API key.
+
+In your own integration, omit the JSON boolean `includeAdvanced` or send `false` for Core checks. To keep all 34 rules, send `"includeAdvanced": true` in every request body. See [Core and Advanced checks](../docs/sdk/compatibility.md#core-and-advanced-checks) for examples.
+
+For a local BuildCores API, set `catalogApiOrigin` in the server configuration. It defaults to `https://api.buildcores.com`.
+
+The checkbox leaves **Parts** search filters unchanged. Select **Find replacements for this part** to exclude the selected installed instance when shopping for its replacement.
