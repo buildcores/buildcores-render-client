@@ -42,7 +42,7 @@ experiences.
 
 ## Available Services
 
-### Browser SDK v1.0 — Interactive Browser Configurator
+### Browser SDK v1.1 — Interactive Browser Configurator
 
 <figure className="doc-figure">
   <img src={localConfigurator} alt="Locally rendered BuildCores configurator UI" />
@@ -52,13 +52,14 @@ experiences.
 - Uses the same browser rendering family that powers interactive 3D on BuildCores.com.
 - Embeds a hosted iframe with built-in controls or a framework-independent browser SDK for your own UI.
 - Supports stateless PC presets and saved PC editors with server autosave.
+- The [PC Compatibility Engine (Beta)](./sdk/compatibility.md) filters part searches and checks proposed builds for conflicts.
 - [Setup Builder (Beta)](./sdk/setup-builder.md) adds saved workspaces with PCs and desk products.
 - Exposes supported parts, RGB, cooling, model configuration, Setup products, and render preferences.
 - Uses short-lived grants signed by your backend; no private API key belongs in the browser.
 
 <p className="pricing-note">For pricing information, reach out to harsh@buildcores.com.</p>
 
-Start with [SDK v1.0 Get started](./sdk/get-started.md) for sandbox access and
+See [Get started](./sdk/get-started.md) for sandbox access and
 integration steps. Other platform capabilities and custom workflows should be
 scoped with BuildCores separately.
 

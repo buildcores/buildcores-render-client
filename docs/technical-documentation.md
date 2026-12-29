@@ -13,7 +13,7 @@ Render API to display generated video or sprite assets. Its technical reference
 was previously labeled **3D Configurator API 2.0**. The API contracts and examples
 below are retained for existing integrations.
 
-For the browser iframe editor, start with [SDK v1.0 Get started](./sdk/get-started.md).
+For the [iframe SDK](./sdk/get-started.md), follow the browser integration guide.
 Its grant flow and browser module are separate from the cloud client.
 
 ## 1. High-Level Overview

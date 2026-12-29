@@ -1,6 +1,6 @@
 ---
 title: 3D PC Builder Sample
-description: Try SDK v1.0 features in a minimal, light-mode PC builder.
+description: Try PC compatibility checks and switch between PC Build and Setup Builder in the iframe SDK sample.
 ---
 
 # 3D PC Builder Sample

@@ -1,17 +1,19 @@
 # @buildcores/render-client — Cloud SDK Beta
 
-[Documentation](https://buildcores.github.io/buildcores-render-client/) | [SDK v1.0 Get started](https://buildcores.github.io/buildcores-render-client/sdk/get-started/) | [Cloud SDK Beta reference](https://buildcores.github.io/buildcores-render-client/technical-documentation/)
+[Documentation](https://buildcores.github.io/buildcores-render-client/) | [Get started with the iframe SDK](https://buildcores.github.io/buildcores-render-client/sdk/get-started/) | [Iframe SDK changelog](./docs/sdk/changelog.md) | [Cloud SDK Beta reference](https://buildcores.github.io/buildcores-render-client/technical-documentation/)
 
-This package is the **Cloud SDK Beta** React client. The new **SDK v1.0** iframe
-integration uses a separate hosted browser module; see its Get started guide
-above. The existing package API and examples below remain the cloud reference.
+The `@buildcores/render-client` npm package is the **Cloud SDK Beta** React
+client. The **iframe SDK** uses a separate hosted browser module.
 
-## SDK v1.0 sample
+## Iframe SDK v1.1
 
-[3D PC Builder Sample](./example-sdk-v1/README.md): a plain JavaScript storefront
-and Node backend with guest sessions, token renewal, and custom 3D controls.
-The default configuration uses stateless PC mode; saved PC and Setup modes are
-also included. No React or frontend package installation is required.
+The [PC Compatibility Engine (Beta)](./docs/sdk/compatibility.md) filters part
+searches for the current PC and lets your backend check a whole parts list.
+
+Run the [3D PC Builder Sample](./example-sdk-v1/README.md) to try compatibility
+checks, custom 3D controls, and Setup Builder. It uses plain JavaScript and a
+Node backend with guest sessions and token renewal. No frontend installation
+is required.
 
 ## Run the documentation locally
 
