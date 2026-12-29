@@ -11,6 +11,12 @@ let catalogQueries = {};
 const samples = new Map();
 const PC = "pc";
 const SETUP = "setup";
+const CORE = "core";
+const ADVANCED = "advanced";
+const ERROR = "error";
+const DISCLAIMER = "disclaimer";
+const NOTE = "note";
+const findingLabels = { [ERROR]: "Conflict", [DISCLAIMER]: "Warning", [NOTE]: "Note" };
 const pcSubtitle = $("subtitle").textContent;
 let currentSample;
 
@@ -421,6 +427,128 @@ function listItem(text) {
   return item;
 }
 
+function groupFindings({ summary, instances, inputPartIds }) {
+  const partByInstance = new Map(instances.map(({ instanceId, inputIndex }) => [instanceId, inputPartIds[inputIndex]]));
+  // A kit can yield the same finding for several sticks. Keep every affected product in the explanation.
+  const grouped = new Map();
+  for (const finding of summary.findings) {
+    const { code, message, severity, tier, visibleByDefault } = finding;
+    const key = JSON.stringify([code, message, severity, tier, visibleByDefault]);
+    if (!grouped.has(key)) grouped.set(key, { ...finding, partIds: new Set() });
+    const { partIds } = grouped.get(key);
+    for (const id of finding.affectedInstanceIds ?? []) partIds.add(partByInstance.get(id));
+  }
+  return [...grouped.values()];
+}
+
+function showCheckStatus(element, findings, incomplete, overallStatus) {
+  if (overallStatus === "INCOMPATIBLE" || findings.some((item) => item.severity === ERROR)) {
+    element.dataset.status = "incompatible";
+    element.textContent = "Incompatible";
+  } else if (overallStatus === "COMPATIBLE_WITH_DISCLAIMERS" || findings.some((item) => item.severity === DISCLAIMER)) {
+    element.dataset.status = "warning";
+    element.textContent = "Needs review";
+  } else if (incomplete) {
+    element.dataset.status = "incomplete";
+    element.textContent = "Incomplete";
+  } else if (findings.length) {
+    element.dataset.status = "note";
+    element.textContent = "See notes";
+  } else if (overallStatus === "COMPATIBLE") {
+    element.dataset.status = "compatible";
+    element.textContent = "Compatible";
+  } else {
+    element.dataset.status = "clear";
+    element.textContent = "No findings";
+  }
+}
+
+function findingItem(finding, labels) {
+  const item = listItem(finding.message);
+  item.dataset.severity = finding.severity;
+  const label = document.createElement("strong");
+  label.textContent = findingLabels[finding.severity] ?? "Finding";
+  if (finding.tier === CORE) label.append(" · Core");
+  if (finding.tier === ADVANCED) label.append(" · Advanced");
+  item.prepend(label);
+  // Build-wide warnings can involve every product. Their full mapping is in Compatibility Details.
+  if (finding.severity !== ERROR) return item;
+  const names = [...finding.partIds].map((id) => labels.get(id)).filter(Boolean);
+  if (names.length) {
+    const affected = document.createElement("span");
+    affected.textContent = names.join(" · ");
+    item.append(affected);
+  }
+  return item;
+}
+
+function isAdditionalFinding({ tier, visibleByDefault, severity }) {
+  if (tier !== ADVANCED || visibleByDefault !== false) return false;
+  return severity === DISCLAIMER || severity === NOTE;
+}
+
+function renderFindings(findings, labels) {
+  const conflicts = [];
+  const alerts = [];
+  const core = [];
+  const advanced = [];
+  let warnings = 0;
+  for (const finding of findings) {
+    const item = findingItem(finding, labels);
+    if (finding.severity === ERROR) conflicts.push(item);
+    else if (finding.tier === CORE) core.push(item);
+    else if (isAdditionalFinding(finding)) {
+      advanced.push(item);
+      if (finding.severity === DISCLAIMER) warnings++;
+    } else alerts.push(item);
+  }
+  $("check-reasons").replaceChildren(...conflicts, ...alerts);
+  $("core-findings").replaceChildren(...core);
+  $("advanced-findings").replaceChildren(...advanced);
+  const notes = advanced.length - warnings;
+  const counts = [];
+  if (warnings) counts.push(`${warnings} warning${warnings === 1 ? "" : "s"}`);
+  if (notes) counts.push(`${notes} note${notes === 1 ? "" : "s"}`);
+  $("advanced-count").textContent = counts.join(" · ") || "0 more findings";
+  $("advanced-empty").hidden = advanced.length > 0;
+}
+
+function renderCompatibility(response, products) {
+  const { summary, inputPartIds } = response;
+  const findings = groupFindings(response);
+  const labels = new Map();
+  for (const { partId, name } of products.values()) {
+    const purchases = inputPartIds.filter((id) => id === partId).length;
+    labels.set(partId, purchases > 1 ? `${name.trim()} × ${purchases}` : name);
+  }
+  const incomplete = summary.coverageStatus !== "complete";
+  if (incomplete) {
+    const categories = new Map([...$("part-category").options].map(({ value, text }) => [value, text]));
+    const missing = (summary.missingCategories ?? []).map((id) => categories.get(id) ?? id);
+    const coverage = $("check-coverage");
+    coverage.textContent = "Some checks are incomplete.";
+    if (missing.length) coverage.append(` Waiting for ${missing.join(", ")}.`);
+    coverage.hidden = false;
+  }
+  showCheckStatus($("check-result"), findings, incomplete, summary.overallStatus);
+  renderFindings(findings, labels);
+  for (const [partId, label] of labels) {
+    const related = findings.filter((finding) => finding.partIds.has(partId));
+    const row = listItem(label);
+    const status = document.createElement("span");
+    showCheckStatus(status, related, incomplete);
+    row.append(status);
+    for (const { severity, message } of related) {
+      const reason = document.createElement("p");
+      reason.dataset.severity = severity;
+      reason.textContent = `${findingLabels[severity] ?? "Finding"} · ${message}`;
+      row.append(reason);
+    }
+    $("installed-parts").append(row);
+  }
+  $("compat-checks").hidden = false;
+}
+
 async function checkCompatibility(force = false) {
   const build = state.builds.find((pc) => pc.id === $("build").value);
   const unchecked = (build?.unmatchedParts ?? []).map((item) =>
@@ -447,11 +575,10 @@ async function checkCompatibility(force = false) {
   checkedSelection = selection;
   const result = $("check-result");
   const reasons = $("check-reasons");
-  const details = $("compat-details");
-  const rows = $("installed-parts");
   reasons.replaceChildren();
-  rows.replaceChildren();
-  details.hidden = true;
+  $("installed-parts").replaceChildren();
+  $("check-coverage").hidden = true;
+  $("compat-checks").hidden = true;
   result.dataset.status = "pending";
   $("check-retry").hidden = true;
   if (!installed.length) {
@@ -470,36 +597,7 @@ async function checkCompatibility(force = false) {
       }
       return;
     }
-    const incompatible = response.summary.overallStatus === "INCOMPATIBLE";
-    result.dataset.status = incompatible ? "incompatible" : "compatible";
-    result.textContent = incompatible ? "Incompatible" : "Compatible";
-    const productForInstance = new Map(
-      response.instances.map((instance) => [instance.instanceId, response.inputPartIds[instance.inputIndex]])
-    );
-    const conflicts = response.summary.findings.filter((finding) => finding.severity === "error");
-    for (const message of new Set(conflicts.map((finding) => finding.message))) reasons.append(listItem(message));
-    for (const { partId, name } of products.values()) {
-      const messages = new Set(
-        conflicts
-          .filter((finding) => finding.affectedInstanceIds.some((id) => productForInstance.get(id) === partId))
-          .map((finding) => finding.message)
-      );
-      const row = document.createElement("li");
-      const label = document.createElement("span");
-      const purchases = response.inputPartIds.filter((id) => id === partId).length;
-      label.textContent = purchases > 1 ? `${name.trim()} × ${purchases}` : name;
-      const status = document.createElement("span");
-      status.className = messages.size ? "part-conflict" : "part-compatible";
-      status.textContent = messages.size ? "Incompatible" : "Compatible";
-      row.append(label, status);
-      for (const message of messages) {
-        const reason = document.createElement("p");
-        reason.textContent = message;
-        row.append(reason);
-      }
-      rows.append(row);
-    }
-    details.hidden = false;
+    renderCompatibility(response, products);
   } catch (error) {
     if (checkedSelection !== selection) return;
     result.textContent = "Unable to check";
@@ -583,6 +681,7 @@ async function openSample(config, sample) {
     $("configuration").value = "";
     $("setup-catalog").replaceChildren();
     $("replacement-search").checked = false;
+    $("compat-advanced").open = false;
     $("compat-details").open = false;
     $("activity").replaceChildren();
     update(next);

@@ -28,7 +28,7 @@ cp config.example.json config.json
 Startup registers your storefront origin and hides the built-in controls for your
 BuildCores account, across all your staging and production embeds.
 
-Open **Parts** to replace a component. **Compatibility Status** updates from the parts installed in the viewer. Open **Compatibility Details** to see which products are affected by a conflict and why. **Run feature demo** chooses replacements with enabled 3D models.
+Open **Parts** to replace a component. **Run feature demo** chooses replacements with enabled 3D models.
 
 The PC sample keeps edits in the page. [Setup Builder (Beta)](./setup-builder.md)
 autosaves a separate guest copy of the registered Setup. Each sample opens
@@ -38,6 +38,14 @@ authorized desk or remove `setupSample` to keep only the PC demo.
 
 Use `config.saved.example.json` for a single saved PC or Setup.
 See the sample's `README.md` for configuration.
+
+## Read the compatibility results
+
+**Compatibility Status** updates when the installed PC parts change. One request covers [Core and Advanced checks](./compatibility.md#core-and-advanced-checks).
+
+- **Core checks** are visible by default. Conflicts appear first with their messages and the affected products, even when an Advanced check found the problem. Failed advisory checks stay visible as warnings.
+- The **Advanced checks** count includes only Advanced warnings and notes with `visibleByDefault: false`. **Compatibility Details** groups findings by installed product. Opening either section makes no request.
+- **Needs review** flags warnings, including checks that lack enough information to confirm a match. If a check is waiting for parts, the panel also lists the missing categories. Unchecked placeholders appear separately.
 
 ## What is included
 

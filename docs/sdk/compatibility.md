@@ -76,9 +76,42 @@ const parts = [
 const result = await checkBuild(parts);
 ```
 
+### Core and Advanced checks
+
+One request runs all applicable checks. The request and existing response fields are unchanged. Each item in `summary.findings[]` in an `evaluated` response has two additional fields.
+
+- `tier` identifies the check as `"core"` or `"advanced"`.
+- `visibleByDefault` is `true` for every Core finding, every error and every failed check, including failed advisory checks. It is `false` for other Advanced warnings and notes.
+
+**Core** covers the following checks.
+
+- **CPU and motherboard** — CPU socket match and motherboard fit in the case.
+- **Memory** — the motherboard's supported RAM generation, module form factor, available slot count, and total capacity against both CPU and motherboard limits.
+- **Dimensions and mounting** — GPU, CPU cooler and PSU dimensions, plus the PSU mounting form factor.
+- **Power** — estimated build power against the PSU's capacity.
+
+All other checks are **Advanced**. A finding's `severity` determines how to explain it to the shopper.
+
+| `severity`   | How to present the finding                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `error`      | Show the conflict, its `message` and the affected products above both disclosures, regardless of tier.                           |
+| `disclaimer` | Show a warning. A failed advisory check still has warning severity. An unknown result means the check could not confirm a match. |
+| `note`       | Show the information as a note even when the API marks it visible by default.                                                    |
+
+The [sample](./sample.md) collapses a finding only when all three conditions below hold. Older responses with missing fields and findings with unfamiliar tiers stay visible.
+
+```js
+function isAdditionalFinding({ tier, visibleByDefault, severity }) {
+  if (tier !== "advanced" || visibleByDefault !== false) return false;
+  return severity === "disclaimer" || severity === "note";
+}
+```
+
+Count only the additional warnings and notes inside **Advanced checks**. Expanding the section uses the same response. When grouping repeated findings, include `tier`, `visibleByDefault` and `severity` along with the `code` and `message` so that a visible finding stays visible.
+
 ### Explain a socket conflict
 
-An AM4 CPU paired with an AM5 motherboard produces `status: "evaluated"`, an `overallStatus` of `INCOMPATIBLE`, and a finding with this message:
+An AM4 CPU paired with an AM5 motherboard produces `status: "evaluated"` and an `overallStatus` of `INCOMPATIBLE`. The socket finding has `tier: "core"`, `severity: "error"` and `visibleByDefault: true`.
 
 > The selected CPU and motherboard use different sockets.
 
@@ -89,18 +122,16 @@ if (result.status === "evaluated") {
   const inputIndexByInstance = new Map(result.instances.map(({ instanceId, inputIndex }) => [instanceId, inputIndex]));
   for (const finding of result.summary.findings) {
     const rows = new Set(finding.affectedInstanceIds.map((id) => inputIndexByInstance.get(id)));
-    console.log(finding.severity, finding.message, [...rows]);
+    console.log(finding.tier, finding.visibleByDefault, finding.severity, finding.message, [...rows]);
   }
 }
 ```
 
-Read the verdict and coverage together. A partial build can already contain a definite conflict.
+### Read the verdict and coverage together
 
-| Field                    | How to use it                                                                                                                                                                     |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `summary.overallStatus`  | `INCOMPATIBLE` means a conflict was found. For `COMPATIBLE_WITH_DISCLAIMERS`, show the findings alongside the verdict. `COMPATIBLE` means the evaluated checks passed.            |
-| `summary.coverageStatus` | `awaitingSelection` means some checks still need parts. Use `missingCategories` to prompt for those selections. `complete` means no checks are waiting for additional selections. |
-| `summary.findings`       | Use each finding's `code` for programmatic handling and `message` for the explanation shown to the shopper.                                                                       |
+`summary.overallStatus` covers both tiers. `INCOMPATIBLE` means a conflict was found. For `COMPATIBLE_WITH_DISCLAIMERS`, show **Needs review** even when all the warnings are collapsed. `COMPATIBLE` means the evaluated checks passed.
+
+When `summary.coverageStatus` is `awaitingSelection`, use `summary.missingCategories` to show which parts are still needed. A partial build can already contain a definite conflict. Keep the conflict and the incomplete coverage visible together. A status of `complete` means no checks are waiting for more parts. Individual checks may still have warnings about missing specifications.
 
 ### Handle an unresolved part
 

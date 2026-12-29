@@ -127,7 +127,16 @@ saved-PC/Setup example.
 
 ## PC Compatibility Engine (Beta)
 
-The sample checks only the nine [supported PC categories](../docs/sdk/compatibility.md#check-a-proposed-build). Monitors and accessories stay in the viewer and are excluded from compatibility requests and results. Unmatched retailer SKUs and placeholders outside the supported categories appear separately as unchecked. The panel checks the selected PC when the viewer opens and after an add, replacement, or removal. It shows Compatible or Incompatible, with blocking reasons and per-product results under Compatibility Details. Changing lighting or camera settings leaves the current verdict in place.
+The sample checks only the nine [supported PC categories](../docs/sdk/compatibility.md#check-a-proposed-build). Monitors and accessories stay in the viewer and are excluded from compatibility requests and results. Unmatched retailer SKUs and placeholders outside the supported categories appear separately as unchecked.
+
+The panel makes one `POST /api/compatibility` request when the PC opens and after an add, replacement or removal. Changing lighting, moving the camera or expanding either section reuses the current result.
+
+- **Core checks** are visible by default. The storefront reads `tier` and `visibleByDefault` from each `summary.findings[]` item. Missing fields and unfamiliar tiers keep a finding visible.
+- Conflicts from either tier appear first with the affected product names. Failed advisory checks stay visible as warnings. Only errors indicate incompatibility.
+- **Advanced checks** counts and collapses only Advanced warnings and notes with `visibleByDefault: false`. **Compatibility Details** shows findings by product, counting RAM purchases by kit.
+- **Needs review** flags disclaimers even when the warning is collapsed. The panel shows incomplete coverage alongside any conflicts and lists missing parts when available.
+
+See [Core and Advanced checks](../docs/sdk/compatibility.md#core-and-advanced-checks) for the checks in each tier and the response fields.
 
 The storefront takes installed catalog IDs from the SDK’s editor state. The merchant server looks up those IDs through the public BuildCores catalog, converts rendered RAM sticks into purchased kits, and calls `POST /part-details/compatibility` with its server-side Render API key. For a local BuildCores API, set `catalogApiOrigin` in the server configuration. It defaults to `https://api.buildcores.com`.
 
