@@ -4,13 +4,13 @@
 
 ### v1.1 — December 2026
 
-The PC Compatibility Engine (Beta) filters part searches and identifies conflicts
-by product. Whole-build checks default to 12 Core rules. To include the 22
-Advanced checks, send `"includeAdvanced": true` on each request.
+The PC Compatibility Engine now runs Core checks by default and offers optional
+Advanced checks. Compatibility is still in beta and may change. We plan to
+finalize it in Q1 2027.
 
-See the [full release notes](./docs/sdk/changelog.md) for side-by-side examples,
-the updated sample, catalog matching, session recovery and improvements to
-cloud rendering visuals and performance.
+The [full release notes](./docs/sdk/changelog.md) also cover part search,
+catalog matching, session recovery and improvements to cloud rendering
+visuals and performance.
 
 ## Cloud SDK Beta
 
