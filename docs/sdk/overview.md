@@ -13,10 +13,9 @@ import SdkBenefits from "@site/src/components/SdkBenefits";
 Embed a 3D PC or setup builder on your site. Use the built-in controls or
 connect your own storefront to the viewer.
 
-[New in v1.1](./changelog.md) — The PC Compatibility Engine (Beta) filters
-part searches and explains conflicts. Whole-build checks use the same 12 Core
-rules as the BuildCores app by default. [Opt in to all 34 rules](./compatibility.md#core-and-advanced-checks)
-on any request.
+[New in v1.1](./changelog.md) — The [PC Compatibility Engine (Beta)](./changelog.md#core-and-advanced-checks)
+now runs Core checks by default and offers optional Advanced checks.
+We also improved [cloud rendering visuals and performance](./changelog.md#cloud-rendering-visuals-and-performance).
 
 <Link className="button button--primary" to="/sdk/get-started/">Get started</Link>
 

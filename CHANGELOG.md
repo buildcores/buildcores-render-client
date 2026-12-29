@@ -2,10 +2,15 @@
 
 ## Iframe SDK
 
-The PC Compatibility Engine (Beta) defaults to 12 Core rules for whole builds.
-To keep all 34 checks, send `"includeAdvanced": true` on each request.
-See the [iframe SDK changelog](./docs/sdk/changelog.md) for v1.1 and the
-original v1.0 browser editor.
+### v1.1 — December 2026
+
+The PC Compatibility Engine now runs Core checks by default and offers optional
+Advanced checks. Compatibility is still in beta and may change. We plan to
+finalize it in Q1 2027.
+
+The [full release notes](./docs/sdk/changelog.md) also cover part search,
+catalog matching, session recovery and improvements to cloud rendering
+visuals and performance.
 
 ## Cloud SDK Beta
 
